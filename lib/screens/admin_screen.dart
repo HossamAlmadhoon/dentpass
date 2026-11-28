@@ -145,11 +145,11 @@ class _WaitingState extends State<_Waiting> {
                       Text(p.fullName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
                       Text(_memberLine(context, p), style: const TextStyle(color: AppColors.muted)),
-                      if (p.syndicateNo != null) Text('${t.syndicateNo}: ${p.syndicateNo}'),
+                      if (p.syndicateNo != null) Text('${p.role == MemberRole.student ? t.university : t.syndicateNo}: ${p.syndicateNo}'),
                       if (p.phone != null) Text('${t.phone}: ${p.phone}', textDirection: TextDirection.ltr),
                       const SizedBox(height: 12),
                       Row(children: [
-                        if (p.cardPath != null) Expanded(child: _DocImage(label: t.syndicateCard, path: p.cardPath!)),
+                        if (p.cardPath != null) Expanded(child: _DocImage(label: p.role == MemberRole.student ? t.studentCard : t.syndicateCard, path: p.cardPath!)),
                         if (p.cardPath != null) const SizedBox(width: 10),
                         if (p.idPath != null) Expanded(child: _DocImage(label: t.nationalId, path: p.idPath!)),
                       ]),

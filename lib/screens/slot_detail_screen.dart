@@ -250,6 +250,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                             ? t.needRoleLine(roleName(t, slot.needRole!))
                             : availabilityText(t, slot),
                       ),
+                      if (slot.kind != SlotKind.cover) FactRow(label: t.openTo, value: openToText(t, slot.openTo)),
                       if (slot.description.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         Text(slot.description, style: const TextStyle(fontSize: 15, height: 1.6, color: AppColors.body)),
@@ -363,13 +364,15 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
         ),
       ]);
     }
-    final roleMismatch = slot.kind == SlotKind.cover && slot.needRole != null && slot.needRole != widget.profile.role;
+    final roleMismatch = !slot.isOpenTo(widget.profile.role);
     final blockedReason = !slot.isOpen || slot.hasEnded
         ? t.errSlotClosed
         : slot.isFull
             ? t.errSlotFull
             : roleMismatch
-                ? t.errRoleMismatch
+                ? t.onlyFor(slot.kind == SlotKind.cover
+                    ? rolePlural(t, slot.needRole ?? MemberRole.dentist)
+                    : openToText(t, slot.openTo))
                 : null;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       if (blockedReason != null)

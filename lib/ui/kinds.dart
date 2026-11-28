@@ -38,8 +38,35 @@ String actionLabel(AppLocalizations t, SlotKind k) => switch (k) {
       SlotKind.cover => t.actionOfferCover,
     };
 
-String roleName(AppLocalizations t, MemberRole r) =>
-    r == MemberRole.dentist ? t.roleDentist : t.roleAssistant;
+String roleName(AppLocalizations t, MemberRole r) => switch (r) {
+      MemberRole.dentist => t.roleDentist,
+      MemberRole.assistant => t.roleAssistant,
+      MemberRole.student => t.roleStudent,
+    };
+
+/// Short labels for choosing a role.
+String roleShort(AppLocalizations t, MemberRole r) => switch (r) {
+      MemberRole.dentist => t.roleDentistShort,
+      MemberRole.assistant => t.roleAssistantShort,
+      MemberRole.student => t.roleStudentShort,
+    };
+
+/// "Dentists", "Dental nurses", "Students": for who a slot is open to.
+String rolePlural(AppLocalizations t, MemberRole r) => switch (r) {
+      MemberRole.dentist => t.groupDentists,
+      MemberRole.assistant => t.groupNurses,
+      MemberRole.student => t.groupStudents,
+    };
+
+String openToText(AppLocalizations t, List<MemberRole> roles) =>
+    [for (final r in MemberRole.values) if (roles.contains(r)) rolePlural(t, r)].join(t.listSeparator);
+
+/// The groups a new slot of this kind is open to, before the host changes it.
+List<MemberRole> defaultOpenTo(SlotKind k) => switch (k) {
+      SlotKind.rent => [MemberRole.dentist],
+      SlotKind.cover => [MemberRole.dentist],
+      _ => [MemberRole.dentist, MemberRole.assistant, MemberRole.student],
+    };
 
 String statusName(AppLocalizations t, BookingStatus s) => switch (s) {
       BookingStatus.pending => t.statusPending,

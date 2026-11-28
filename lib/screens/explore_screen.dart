@@ -37,9 +37,11 @@ List<SlotKind>? _kindsFor(_Filter f) => switch (f) {
 }
 
 class ExploreScreen extends StatefulWidget {
-  const ExploreScreen({super.key, required this.profile, required this.onPostSlot, this.onProfileChanged});
+  const ExploreScreen({super.key, required this.profile, this.onPostSlot, this.onProfileChanged});
   final Profile profile;
-  final VoidCallback onPostSlot;
+
+  /// Null for nurses and students, who don't post.
+  final VoidCallback? onPostSlot;
 
   /// Reloads the member's profile, for example after sending papers.
   final VoidCallback? onProfileChanged;
@@ -343,6 +345,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
         height: 40,
         child: ListView(scrollDirection: Axis.horizontal, children: [
           for (final f in _Filter.values)
+            // Students don't rent chairs or cover shifts; nurses don't rent chairs
+            if (!(f == _Filter.rent && widget.profile.role != MemberRole.dentist) &&
+                !(f == _Filter.cover && widget.profile.role == MemberRole.student))
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: ChoiceChip(
@@ -437,7 +442,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 else if (!snap.hasData)
                   const SkeletonList()
                 else if (slots.isEmpty)
-                  EmptyView(text: t.emptyFeed, actionLabel: t.emptyFeedAction, onAction: widget.onPostSlot)
+                  EmptyView(
+                    text: widget.onPostSlot == null ? t.emptyFeedBooker : t.emptyFeed,
+                    actionLabel: widget.onPostSlot == null ? null : t.emptyFeedAction,
+                    onAction: widget.onPostSlot,
+                  )
                 else
                   for (final s in slots)
                     Padding(

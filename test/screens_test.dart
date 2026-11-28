@@ -19,6 +19,7 @@ import 'package:dentpass/screens/sign_in_screen.dart';
 import 'package:dentpass/screens/verify_gate.dart';
 import 'package:dentpass/screens/verify_screen.dart';
 import 'package:dentpass/ui/feedback.dart';
+import 'package:dentpass/ui/kinds.dart';
 import 'package:dentpass/ui/widgets.dart';
 
 Widget _app(Widget home, String lang) => MaterialApp(
@@ -312,6 +313,9 @@ void main() {
       await tester.pumpWidget(_app(BasicDetailsScreen(profile: _profile('unverified', name: '', phone: null), onSaved: () {}), lang));
       await tester.pumpAndSettle();
       expect(find.text(t.basicsTitle), findsOneWidget);
+      for (final r in MemberRole.values) {
+        expect(find.text(roleShort(t, r)), findsOneWidget, reason: 'dentists, nurses and students can join');
+      }
       expect(find.byType(TextFormField), findsNWidgets(2));
       expect(find.text(t.syndicateCard), findsNothing, reason: 'papers are not asked for at sign-up');
       await tester.tap(find.text(t.startUsing));

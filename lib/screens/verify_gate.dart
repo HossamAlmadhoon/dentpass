@@ -107,7 +107,13 @@ class VerifyBanner extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 6),
-        Text(checking ? t.papersCheckingBody : t.getVerifiedBody, style: const TextStyle(color: AppColors.body, height: 1.45)),
+        Text(
+            checking
+                ? t.papersCheckingBody
+                : profile.role == MemberRole.dentist
+                    ? t.getVerifiedBody
+                    : t.getVerifiedBodyOther,
+            style: const TextStyle(color: AppColors.body, height: 1.45)),
         if (!checking) ...[
           const SizedBox(height: 12),
           FilledButton(

@@ -58,7 +58,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
     try {
       var cardPath = widget.profile.cardPath;
       var idPath = widget.profile.idPath;
-      if (_role == MemberRole.dentist && _card != null) {
+      if (_role != MemberRole.assistant && _card != null) {
         cardPath = await repo.uploadImage('verification', 'syndicate_card.jpg', _card!, replace: true);
       }
       if (_id != null) idPath = await repo.uploadImage('verification', 'national_id.jpg', _id!, replace: true);
@@ -109,14 +109,14 @@ class _VerifyScreenState extends State<VerifyScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
-              Text(t.verifyIntro, style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.body)),
+              Text(_role == MemberRole.dentist ? t.verifyIntro : t.verifyIntroOther, style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.body)),
               const SizedBox(height: 20),
               SectionTitle(t.iAmA),
               SegmentedButton<MemberRole>(
                 segments: [
-                  ButtonSegment(value: MemberRole.dentist, label: Text(roleName(t, MemberRole.dentist))),
-                  ButtonSegment(value: MemberRole.assistant, label: Text(roleName(t, MemberRole.assistant))),
+                  for (final r in MemberRole.values) ButtonSegment(value: r, label: Text(roleShort(t, r))),
                 ],
+                showSelectedIcon: false,
                 selected: {_role},
                 onSelectionChanged: (s) => setState(() => _role = s.first),
               ),
@@ -131,12 +131,12 @@ class _VerifyScreenState extends State<VerifyScreen> {
                 validator: (v) =>
                     (v == null || v.replaceAll(RegExp(r'[^0-9]'), '').length < 10) ? t.required : null,
               ),
-              if (_role == MemberRole.dentist) ...[
+              if (_role != MemberRole.assistant) ...[
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _syndicate,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: t.syndicateNo),
+                  keyboardType: _role == MemberRole.dentist ? TextInputType.number : TextInputType.text,
+                  decoration: InputDecoration(labelText: _role == MemberRole.dentist ? t.syndicateNo : t.university),
                   validator: needed,
                 ),
               ],
@@ -149,9 +149,9 @@ class _VerifyScreenState extends State<VerifyScreen> {
                 validator: (v) => v == null ? t.required : null,
               ),
               const SizedBox(height: 20),
-              if (_role == MemberRole.dentist) ...[
+              if (_role != MemberRole.assistant) ...[
                 PhotoPickTile(
-                  label: t.syndicateCard,
+                  label: _role == MemberRole.dentist ? t.syndicateCard : t.studentCard,
                   hasPhoto: _hasCard,
                   onPicked: (f) => setState(() => _card = f),
                 ),

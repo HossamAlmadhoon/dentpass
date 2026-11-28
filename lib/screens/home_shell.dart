@@ -81,8 +81,15 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    // Only dentists post, so nurses and students get three tabs
+    final canPost = widget.profile.role == MemberRole.dentist;
+    final visible = canPost ? const [0, 1, 2, 3] : const [0, 2, 3];
     final body = switch (_tab) {
-      0 => ExploreScreen(profile: widget.profile, onPostSlot: () => _go(1), onProfileChanged: widget.onProfileChanged),
+      0 => ExploreScreen(
+          profile: widget.profile,
+          onPostSlot: canPost ? () => _go(1) : null,
+          onProfileChanged: widget.onProfileChanged,
+        ),
       1 => widget.profile.isVerified
           ? PostSlotScreen(key: ValueKey(_postKey), onPosted: _posted)
           : GetVerifiedScreen(profile: widget.profile, onChanged: widget.onProfileChanged),
@@ -93,11 +100,12 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       body: body,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: _go,
+        selectedIndex: visible.contains(_tab) ? visible.indexOf(_tab) : 0,
+        onDestinationSelected: (i) => _go(visible[i]),
         destinations: [
           NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: t.tabExplore),
-          NavigationDestination(icon: const Icon(Icons.add_box_outlined), selectedIcon: const Icon(Icons.add_box), label: t.tabPost),
+          if (canPost)
+            NavigationDestination(icon: const Icon(Icons.add_box_outlined), selectedIcon: const Icon(Icons.add_box), label: t.tabPost),
           NavigationDestination(icon: const Icon(Icons.event_note_outlined), selectedIcon: const Icon(Icons.event_note), label: t.tabBookings),
           NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: t.tabProfile),
         ],

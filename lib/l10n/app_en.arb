@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "appName": "DentPass",
-  "authIntro": "Book seats to watch cases, courses, chairs for rent and shift cover, posted by checked dentists.",
+  "authIntro": "Watch cases, join courses, rent a chair or take a shift. For dentists, dental nurses and students in Egypt.",
   "signInTitle": "Sign in",
   "signUpTitle": "Create an account",
   "email": "Email",
@@ -20,7 +20,7 @@
   "phone": "Mobile number",
   "iAmA": "I am a",
   "roleDentist": "Dentist",
-  "roleAssistant": "Dental assistant",
+  "roleAssistant": "Dental nurse / assistant",
   "syndicateNo": "Syndicate number",
   "area": "Area",
   "syndicateCard": "Syndicate card",
@@ -131,7 +131,7 @@
   "errSlotFull": "This slot is full.",
   "errAlreadyBooked": "You already have a request on this slot.",
   "errSlotClosed": "This slot is closed.",
-  "errRoleMismatch": "This cover is for a different role.",
+  "errRoleMismatch": "This slot is for a different group.",
   "errGeneric": "Something went wrong. Check your connection and try again.",
   "postTitle": "Post a slot",
   "postIntro": "Dentists near you can see it and send requests straight away.",
@@ -780,5 +780,29 @@
   "copyLink": "Copy link and details",
   "shareBookOn": "Book on DentPass:",
   "sharedSlotGone": "This slot is closed or full now. Join DentPass to see other seats, courses, chairs and shifts.",
-  "sharedSlotIntro": "A colleague shared this with you. Create a free account to book it."
+  "sharedSlotIntro": "A colleague shared this with you. Create a free account to book it.",
+  "emptyFeedBooker": "No slots for you here yet. Set an alert and we'll tell you when one is posted.",
+  "getVerifiedBodyOther": "Send your papers to get the verified mark. Hosts see it on your requests and trust them more.",
+  "groupDentists": "Dentists",
+  "groupNurses": "Dental nurses",
+  "groupStudents": "Students",
+  "idChecked": "ID checked",
+  "listSeparator": ", ",
+  "onlyFor": "This slot is for {groups}.",
+  "@onlyFor": {
+    "placeholders": {
+      "groups": {
+        "type": "String"
+      }
+    }
+  },
+  "openTo": "Open to",
+  "roleAssistantShort": "Nurse",
+  "roleDentistShort": "Dentist",
+  "roleStudent": "Dental student / intern",
+  "roleStudentShort": "Student",
+  "studentCard": "Student or intern card",
+  "studentCardChecked": "Student card checked",
+  "university": "University",
+  "verifyIntroOther": "Send your papers to get the verified mark on your profile and requests. Only DentPass admins see them."
 }

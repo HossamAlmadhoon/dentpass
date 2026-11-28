@@ -77,9 +77,9 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
               SectionTitle(t.iAmA),
               SegmentedButton<MemberRole>(
                 segments: [
-                  ButtonSegment(value: MemberRole.dentist, label: Text(roleName(t, MemberRole.dentist))),
-                  ButtonSegment(value: MemberRole.assistant, label: Text(roleName(t, MemberRole.assistant))),
+                  for (final r in MemberRole.values) ButtonSegment(value: r, label: Text(roleShort(t, r))),
                 ],
+                showSelectedIcon: false,
                 selected: {_role},
                 onSelectionChanged: (s) => setState(() => _role = s.first),
               ),

@@ -4,7 +4,8 @@ enum BookingStatus { pending, accepted, declined, cancelled }
 
 enum VerificationStatus { unverified, pending, approved, rejected, suspended }
 
-enum MemberRole { dentist, assistant }
+/// assistant = dental nurse / assistant; student = dental student or intern.
+enum MemberRole { dentist, assistant, student }
 
 T _enum<T extends Enum>(List<T> values, Object? raw, T fallback) {
   if (raw is! String) return fallback;
@@ -109,6 +110,7 @@ class Slot {
     this.negotiable = false,
     this.hostInstapay,
     this.hostAvatar,
+    this.openTo = const [MemberRole.dentist, MemberRole.assistant, MemberRole.student],
   });
 
   final String id;
@@ -141,6 +143,11 @@ class Slot {
   /// Where to pay the host; only once your booking is accepted.
   final String? hostInstapay;
   final String? hostAvatar;
+
+  /// Which groups may book: dentists, nurses / assistants, students.
+  final List<MemberRole> openTo;
+
+  bool isOpenTo(MemberRole r) => kind == SlotKind.cover ? (needRole ?? MemberRole.dentist) == r : openTo.contains(r);
 
   bool get hasLocation => lat != null && lng != null;
   bool get hasEnded => endsAt.isBefore(DateTime.now());
@@ -180,6 +187,9 @@ class Slot {
         negotiable: (m['negotiable'] as bool?) ?? false,
         hostInstapay: m['host_instapay'] as String?,
         hostAvatar: m['host_avatar'] as String?,
+        openTo: m['open_to'] is List
+            ? [for (final r in m['open_to'] as List) _enum(MemberRole.values, r, MemberRole.dentist)]
+            : const [MemberRole.dentist, MemberRole.assistant, MemberRole.student],
       );
 }
 

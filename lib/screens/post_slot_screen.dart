@@ -58,6 +58,7 @@ class _PostSlotScreenState extends State<PostSlotScreen> {
   late TimeOfDay _to = _old == null ? const TimeOfDay(hour: 14, minute: 0) : TimeOfDay.fromDateTime(_old.endsAt);
   late int _capacity = _old?.capacity ?? 3;
   late MemberRole _needRole = _old?.needRole ?? MemberRole.dentist;
+  late Set<MemberRole> _openTo = {...(_old?.openTo ?? defaultOpenTo(_old?.kind ?? SlotKind.observe))};
   late final List<_Photo> _photos = [
     if (widget.existing != null) for (final p in widget.existing!.photoPaths) _Photo.saved(p),
   ];
@@ -94,6 +95,7 @@ class _PostSlotScreenState extends State<PostSlotScreen> {
   void _setKind(SlotKind k) => setState(() {
         _kind = k;
         _capacity = (k == SlotKind.observe || k == SlotKind.course) ? 3 : 1;
+        _openTo = {...defaultOpenTo(k)};
       });
 
   DateTime _at(DateTime day, TimeOfDay t) => DateTime(day.year, day.month, day.day, t.hour, t.minute);
@@ -189,6 +191,7 @@ class _PostSlotScreenState extends State<PostSlotScreen> {
           lat: _location?.latitude,
           lng: _location?.longitude,
           negotiable: _negotiable,
+          openTo: _kind == SlotKind.cover ? null : _openTo.toList(),
         );
         await repo.removeSlotPhotos(_old.photoPaths.where((p) => !paths.contains(p)).toList());
         widget.onPosted(id);
@@ -208,6 +211,7 @@ class _PostSlotScreenState extends State<PostSlotScreen> {
           lat: _location?.latitude,
           lng: _location?.longitude,
           negotiable: _negotiable,
+          openTo: _kind == SlotKind.cover ? null : _openTo.toList(),
         );
         widget.onPosted(id);
       }
@@ -339,12 +343,30 @@ class _PostSlotScreenState extends State<PostSlotScreen> {
               SectionTitle(t.whoNeeded),
               SegmentedButton<MemberRole>(
                 segments: [
-                  ButtonSegment(value: MemberRole.dentist, label: Text(roleName(t, MemberRole.dentist))),
-                  ButtonSegment(value: MemberRole.assistant, label: Text(roleName(t, MemberRole.assistant))),
+                  ButtonSegment(value: MemberRole.dentist, label: Text(roleShort(t, MemberRole.dentist))),
+                  ButtonSegment(value: MemberRole.assistant, label: Text(roleShort(t, MemberRole.assistant))),
                 ],
+                showSelectedIcon: false,
                 selected: {_needRole},
                 onSelectionChanged: (s) => setState(() => _needRole = s.first),
               ),
+              const SizedBox(height: 20),
+            ] else ...[
+              SectionTitle(t.openTo),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final r in MemberRole.values)
+                  FilterChip(
+                    label: Text(rolePlural(t, r)),
+                    selected: _openTo.contains(r),
+                    onSelected: (on) => setState(() {
+                      if (on) {
+                        _openTo.add(r);
+                      } else if (_openTo.length > 1) {
+                        _openTo.remove(r);
+                      }
+                    }),
+                  ),
+              ]),
               const SizedBox(height: 20),
             ],
             Row(children: [

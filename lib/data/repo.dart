@@ -84,9 +84,10 @@ class Repo {
       'full_name': fullName,
       'phone': phone,
       'role': role.name,
-      'syndicate_no': role == MemberRole.dentist ? syndicateNo : null,
+      // Dentists: syndicate number and card. Students: university and student card. Nurses: ID only.
+      'syndicate_no': role == MemberRole.assistant ? null : syndicateNo,
       'area': area,
-      'card_path': role == MemberRole.dentist ? cardPath : null,
+      'card_path': role == MemberRole.assistant ? null : cardPath,
       'id_path': idPath,
       'status': 'pending',
     }).eq('id', uid);
@@ -149,9 +150,11 @@ class Repo {
     required double? lat,
     required double? lng,
     bool negotiable = false,
+    List<MemberRole>? openTo,
   }) async {
     final row = await db.from('slots').insert({
       'negotiable': negotiable,
+      if (openTo != null) 'open_to': [for (final r in openTo) r.name],
       'host_id': uid,
       'kind': kind.name,
       'title': title,
@@ -188,9 +191,11 @@ class Repo {
     required double? lat,
     required double? lng,
     bool negotiable = false,
+    List<MemberRole>? openTo,
   }) async {
     await db.from('slots').update({
       'negotiable': negotiable,
+      if (openTo != null) 'open_to': [for (final r in openTo) r.name],
       'title': title,
       'description': description,
       'area': area,

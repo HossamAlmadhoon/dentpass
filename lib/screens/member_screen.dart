@@ -86,7 +86,11 @@ class _MemberScreenState extends State<MemberScreen> {
                         Row(children: [
                           const Icon(Icons.verified, size: 16, color: AppColors.nile),
                           const SizedBox(width: 4),
-                          Text(t.syndicateChecked, style: const TextStyle(fontSize: 13, color: AppColors.nile, fontWeight: FontWeight.w600)),
+                          Text(switch (member.role) {
+                            MemberRole.dentist => t.syndicateChecked,
+                            MemberRole.student => t.studentCardChecked,
+                            MemberRole.assistant => t.idChecked,
+                          }, style: const TextStyle(fontSize: 13, color: AppColors.nile, fontWeight: FontWeight.w600)),
                         ])
                       else
                         Text(t.notVerifiedYet, style: const TextStyle(fontSize: 13, color: AppColors.amber, fontWeight: FontWeight.w600)),
