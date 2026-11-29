@@ -40,7 +40,17 @@ jobs:
               const t = await page.evaluate(() => window.__t);
               console.log(`${visit}: something on screen ${Math.round(t.paint || 0)} ms | app ready ${Math.round(t.app)} ms | downloaded ${Math.round(bytes / 1024)} KB`);
             }
+            // No signal at all: does the app still open from what the phone kept?
+            await cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+            try {
+              await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+              await page.waitForFunction('window.__t && window.__t.app', { timeout: 30000 });
+              const t = await page.evaluate(() => window.__t);
+              console.log(`No signal: app opens in ${Math.round(t.app)} ms`);
+            } catch (e) {
+              console.log('No signal: app does not open');
+            }
             await browser.close();
           })().catch((e) => { console.error(e); process.exit(1); });
           JS
-          for i in 1 2; do CHROME=$(which google-chrome || which chromium) node /tmp/speed.cjs; done
+          for i in 1; do CHROME=$(which google-chrome || which chromium) node /tmp/speed.cjs; done
