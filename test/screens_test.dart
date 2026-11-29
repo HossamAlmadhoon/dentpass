@@ -152,6 +152,8 @@ void main() {
       expect(find.text(t.editSlot), findsOneWidget);
       expect(find.text('Evening shift'), findsOneWidget);
       expect(find.text(t.whatPosting), findsNothing, reason: 'the type is fixed when editing');
+      expect(find.text(t.editRulesHint), findsOneWidget, reason: 'the edit rules are shown up front');
+      await tester.scrollUntilVisible(find.text(t.changeLocation), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text(t.changeLocation), findsOneWidget);
       restore();
     });

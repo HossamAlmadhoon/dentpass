@@ -96,7 +96,9 @@ test('Booking lifecycle with many members', async () => {
   ok(await hostA.c.rpc('respond_booking', { p_booking: r2.id, p_accept: false }), 'host declines');
   await fails(guests[2].c.rpc('cancel_booking', { p_booking: r2.id }), 'cannot cancel', 'no cancelling a declined request');
   ok(await guests[2].c.rpc('book_slot', { p_slot: chair.id, p_message: 'please' }), 'ask after a decline');
-  await fails(guests[2].c.rpc('cancel_booking', { p_booking: w0 }), 'not found', "no cancelling someone else's booking");
+  // A seat that guest 2 doesn't hold (who won the race above is random)
+  const notMine = tries.find((r, i) => !r.error && i !== 2).data.id;
+  await fails(guests[2].c.rpc('cancel_booking', { p_booking: notMine }), 'not found', "no cancelling someone else's booking");
   const { error: direct } = await service.from('bookings').update({ status: 'pending' }).eq('id', w0);
   assert.match(direct?.message ?? '', /invalid status change/, 'even the system cannot skip steps (accepted → pending)');
 
