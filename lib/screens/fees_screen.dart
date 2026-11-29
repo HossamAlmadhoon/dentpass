@@ -21,12 +21,12 @@ class FeesScreen extends StatefulWidget {
 }
 
 class _FeesScreenState extends State<FeesScreen> {
-  late Future<(List<FeeMonth>, AppSettings)> _data = _fetch();
+  late Future<(List<FeeMonth>, AppSettings, List<Payout>)> _data = _fetch();
   String? _busyMonth;
 
-  Future<(List<FeeMonth>, AppSettings)> _fetch() async {
-    final results = await Future.wait([repo.hostStatement(), repo.settings()]);
-    return (results[0] as List<FeeMonth>, results[1] as AppSettings);
+  Future<(List<FeeMonth>, AppSettings, List<Payout>)> _fetch() async {
+    final results = await Future.wait([repo.hostStatement(), repo.settings(), repo.hostPayouts()]);
+    return (results[0] as List<FeeMonth>, results[1] as AppSettings, results[2] as List<Payout>);
   }
 
   void _reload() => setState(() => _data = _fetch());
@@ -56,12 +56,12 @@ class _FeesScreenState extends State<FeesScreen> {
     final t = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.dentpassFees, style: const TextStyle(fontWeight: FontWeight.w800))),
-      body: FutureBuilder<(List<FeeMonth>, AppSettings)>(
+      body: FutureBuilder<(List<FeeMonth>, AppSettings, List<Payout>)>(
         future: _data,
         builder: (context, snap) {
           if (snap.hasError) return ErrorView(error: snap.error!, onRetry: _reload);
           if (!snap.hasData) return const LoadingView();
-          final (months, settings) = snap.data!;
+          final (months, settings, payouts) = snap.data!;
           final instapay = settings.dentpassInstapay ?? '';
           return RefreshIndicator(
             onRefresh: () async => _reload(),
@@ -77,6 +77,41 @@ class _FeesScreenState extends State<FeesScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (payouts.isNotEmpty) ...[
+                  Text(t.payoutsTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text(t.payoutsHelp, style: const TextStyle(color: AppColors.muted, height: 1.4)),
+                  const SizedBox(height: 10),
+                  for (final p in payouts)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                      child: Row(children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(p.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 2),
+                            Text(t.payoutLine(priceText(context, p.grossEgp), priceText(context, p.feeEgp)),
+                                style: const TextStyle(fontSize: 13, color: AppColors.body)),
+                            if (p.sentRef != null)
+                              Text(t.payoutRef(p.sentRef!), style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                          ]),
+                        ),
+                        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                          Text(priceText(context, p.netEgp), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                          Text(p.status == 'sent' ? t.payoutSent : t.payoutDue,
+                              style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: p.status == 'sent' ? AppColors.nile : AppColors.amber)),
+                        ]),
+                      ]),
+                    ),
+                  const SizedBox(height: 16),
+                  Text(t.feesMonthlyTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 10),
+                ],
                 if (months.isEmpty) EmptyView(text: t.feesNothingYet),
                 for (final m in months)
                   Container(

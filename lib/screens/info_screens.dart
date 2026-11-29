@@ -89,6 +89,7 @@ class HelpScreen extends StatelessWidget {
       (t.faq5q, t.faq5a),
       (t.faq6q, t.faq6a),
       (t.faq7q, t.faq7a),
+      (t.faq8q, t.faq8a),
     ];
     return Scaffold(
       appBar: AppBar(title: Text(t.help, style: const TextStyle(fontWeight: FontWeight.w800))),

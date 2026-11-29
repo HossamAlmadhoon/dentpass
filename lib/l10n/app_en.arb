@@ -116,7 +116,7 @@
   "reviewPrice": "Price",
   "reviewFee": "DentPass fee",
   "reviewTotal": "Total",
-  "reviewPayNote": "Nothing is charged now, and there are no extra fees. Pay the host by InstaPay once they accept.",
+  "reviewPayNote": "Nothing is charged now, and guests pay no extra fees. Once the host accepts, you'll see how to pay.",
   "reviewCoverNote": "The clinic pays you {amount} for the shift. There's no fee for you.",
   "@reviewCoverNote": {
     "placeholders": {
@@ -1033,5 +1033,409 @@
   "nPausedGuest": "Booking is paused because of late cancellations. Contact support to lift it.",
   "nMemberStrike": "A member has a new late cancellation.",
   "nPauseLifted": "Your pause was lifted. You can post and book again.",
-  "nGeneric": "DentPass update"
+  "nGeneric": "DentPass update",
+  "releaseQuestion": "Pay the host now?",
+  "releaseBody": "Do this once you're happy it went as described. After this you can't report a problem.",
+  "releaseNow": "All good, pay the host",
+  "heldPayTitle": "Pay {amount} to confirm your place",
+  "@heldPayTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "heldPayBody": "DentPass holds your payment and only pays the host after the session. Pay by {deadline} or the place goes to someone else.",
+  "@heldPayBody": {
+    "placeholders": {
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "heldTitle": "Paid. DentPass is holding it",
+  "heldBody": "The host is paid 24 hours after the session ends, unless you report a problem.",
+  "disputedTitle": "Problem reported",
+  "disputedBody": "DentPass is looking into it and may contact you both. The money stays held until it's decided.",
+  "releasedTitle": "Paid to the host",
+  "releasedBody": "The session is complete and the host has been paid.",
+  "releasedLateBody": "You cancelled less than 24 hours before, so the payment went to the host.",
+  "refundComingTitle": "Refund of {amount} on its way",
+  "@refundComingTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "refundComingBody": "DentPass will send it to your InstaPay ({instapay}) within 3 working days.",
+  "@refundComingBody": {
+    "placeholders": {
+      "instapay": {
+        "type": "String"
+      }
+    }
+  },
+  "refundComingNoInstapay": "Add your InstaPay address in your profile so DentPass can send it back.",
+  "refundedTitle": "{amount} refunded",
+  "@refundedTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "refundedBody": "DentPass sent your money back.",
+  "payNow": "Pay {amount}",
+  "@payNow": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "checkedIn": "Checked in",
+  "checkinCodeLabel": "Check-in code",
+  "checkinCodeHelp": "Give this code to the host when you arrive. Don't share it before.",
+  "reportProblem": "Report a problem",
+  "problemIntro": "The payment stays with DentPass until the team decides. Both sides can explain.",
+  "problemHostNoShow": "The host didn't turn up",
+  "problemNotAsDescribed": "Not as described",
+  "problemWhatHappened": "What happened?",
+  "problemNeedsReason": "Pick what happened and add a few words.",
+  "problemSend": "Send to DentPass",
+  "problemSent": "Sent. DentPass will look into it.",
+  "checkIn": "Check in",
+  "checkInTitle": "Check in {name}",
+  "@checkInTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checkInHelp": "Ask for the 4-digit code in their DentPass app.",
+  "checkedInDone": "Checked in",
+  "wrongCode": "That code isn't right. Check it with them and try again.",
+  "codeLocked": "Too many wrong codes. DentPass support can help.",
+  "disputeReplyTitle": "Give your side",
+  "disputeReplyLabel": "What happened",
+  "awaitingPayment": "Waiting for payment (until {deadline})",
+  "@awaitingPayment": {
+    "placeholders": {
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "heldByDentpass": "Paid {amount}, held by DentPass",
+  "@heldByDentpass": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "checkedInLine": "Checked in",
+  "releasedToYou": "Released to you",
+  "refundedToGuest": "Refunded to them",
+  "problemReportedLine": "Problem reported: {reason}",
+  "@problemReportedLine": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "yourReply": "Your reply: {note}",
+  "@yourReply": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutsTitle": "Payouts",
+  "payoutsHelp": "Payments DentPass held for you, less the fee. Sent to your InstaPay.",
+  "payoutLine": "{gross} less {fee} fee",
+  "@payoutLine": {
+    "placeholders": {
+      "gross": {
+        "type": "String"
+      },
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutRef": "Reference {ref}",
+  "@payoutRef": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutSent": "Sent",
+  "payoutDue": "On its way",
+  "feesMonthlyTitle": "Monthly fees",
+  "adminMoney": "Money",
+  "heldModeSwitch": "DentPass holds payments",
+  "heldModeOn": "On: guests pay in the app, hosts are paid after the session.",
+  "heldModeOff": "Off: guests pay hosts directly by InstaPay.",
+  "heldModeOnQuestion": "Switch on held payments?",
+  "heldModeOffQuestion": "Switch off held payments?",
+  "heldModeOnBody": "New acceptances will ask guests to pay in the app. Bookings already accepted stay as they are.",
+  "heldModeOffBody": "New acceptances will be paid directly to hosts. Money already held is still paid out or refunded as usual.",
+  "yesSwitch": "Switch",
+  "moneyHeldNow": "Held now: {amount}",
+  "@moneyHeldNow": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "problemsToDecide": "Problems to decide ({count})",
+  "@problemsToDecide": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "disputeWho": "{guest} paid {amount} to {host}",
+  "@disputeWho": {
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "hostSays": "Host: {note}",
+  "@hostSays": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "noCheckIn": "No check-in recorded",
+  "payHost": "Pay the host",
+  "refundGuest": "Refund the guest",
+  "payHostQuestion": "Pay {name}?",
+  "@payHostQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "refundGuestQuestion": "Refund {name}?",
+  "@refundGuestQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNoteLabel": "Note for the record",
+  "payoutsToSend": "Payouts to send ({count})",
+  "@payoutsToSend": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "refundsToSend": "Refunds to send ({count})",
+  "@refundsToSend": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noPayoutDetails": "No InstaPay address yet",
+  "payoutWaits": "InstaPay changed recently: send after {date}",
+  "@payoutWaits": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutSendTitle": "Send {amount} to {name}",
+  "@payoutSendTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutSendHelp": "Send it by InstaPay to {instapay}. Check the name InstaPay shows matches their verified name, then enter the transfer reference.",
+  "@payoutSendHelp": {
+    "placeholders": {
+      "instapay": {
+        "type": "String"
+      }
+    }
+  },
+  "refundSendTitle": "Refund {amount} to {name}",
+  "@refundSendTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "refundSendHelp": "Send it by InstaPay to {to}, or refund it in the gateway, then enter the reference.",
+  "@refundSendHelp": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "transferRef": "Transfer reference",
+  "markSent": "Mark as sent",
+  "gatewayRef": "Gateway reference {ref}",
+  "@gatewayRef": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "nAcceptedPay": "Accepted for \"{title}\". Pay in the app to confirm your place.",
+  "@nAcceptedPay": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nPaymentReceived": "Payment for \"{title}\" received. DentPass is holding it.",
+  "@nPaymentReceived": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nPaymentMissed": "You didn't pay for \"{title}\" in time, so the place was released.",
+  "@nPaymentMissed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nCheckedIn": "You're checked in for \"{title}\".",
+  "@nCheckedIn": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nPaymentReleased": "The payment for \"{title}\" is released to you.",
+  "@nPaymentReleased": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nPayoutSent": "DentPass sent your payout for \"{title}\".",
+  "@nPayoutSent": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nPaymentDisputed": "A guest reported a problem with \"{title}\". Give your side.",
+  "@nPaymentDisputed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nDisputeClosed": "DentPass decided the problem on \"{title}\".",
+  "@nDisputeClosed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nRefundComing": "A refund for \"{title}\" is on its way.",
+  "@nRefundComing": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nRefundSent": "Your refund for \"{title}\" was sent.",
+  "@nRefundSent": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nPayoutDetailsChanged": "Your InstaPay address changed. If this wasn't you, contact DentPass now. Payouts wait 48 hours.",
+  "nDisputeAdmin": "A problem on \"{title}\" needs a decision.",
+  "@nDisputeAdmin": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nRefundToSend": "A refund for \"{title}\" is waiting to be sent.",
+  "@nRefundToSend": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nPayoutToSend": "A payout for \"{title}\" is waiting to be sent.",
+  "@nPayoutToSend": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nPaymentProblem": "The gateway reported a payment that didn't match. Check the Money tab.",
+  "errPayInApp": "Pay in the app: DentPass holds the payment for this booking.",
+  "errPayWindowOver": "The time to pay has passed, so the place was released.",
+  "errPaymentsNotSetUp": "Payments in the app aren't available yet.",
+  "errNothingToPay": "This booking has nothing to pay now.",
+  "errTooLateToReport": "It's more than 24 hours since the end, so the payment went to the host. Contact support if something went wrong.",
+  "errNotStarted": "This can be done once it has started.",
+  "errAlreadyReplied": "You already gave your side.",
+  "errReferenceNeeded": "Enter the transfer reference.",
+  "errPayoutJustChanged": "Their InstaPay changed less than 48 hours ago. Wait, or check with them first.",
+  "errMoneyPending": "There's money still being paid or refunded on your account. Try again once it's settled.",
+  "errCheckInNotNow": "Check-in opens 3 hours before the start.",
+  "faq8q": "How does DentPass protect my payment?",
+  "faq8a": "When payments are made in the app, DentPass holds the money and pays the host 24 hours after the session, unless you report a problem. The host checks you in with a code from your app. If the host cancels or doesn't turn up, you get your money back."
 }

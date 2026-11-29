@@ -35,6 +35,40 @@ class _ManageSlotScreenState extends State<ManageSlotScreen> {
 
   void _reload() => setState(() => _data = _fetch());
 
+  /// Held payments: the host types the guest's 4-digit code when they meet.
+  Future<void> _checkIn(SlotRequest r) async {
+    final t = AppLocalizations.of(context);
+    final code = await askText(context, title: t.checkInTitle(r.fullName), label: t.checkinCodeLabel, action: t.checkIn,
+        digits: 4, help: t.checkInHelp);
+    if (code == null) return;
+    setState(() => _busyId = r.id);
+    try {
+      final result = await repo.checkIn(r.id, code);
+      if (!mounted) return;
+      showMessage(context, switch (result) { 'ok' => t.checkedInDone, 'locked' => t.codeLocked, _ => t.wrongCode });
+      _reload();
+    } catch (e) {
+      if (mounted) showMessage(context, errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  Future<void> _reply(SlotRequest r) async {
+    final t = AppLocalizations.of(context);
+    final note = await askText(context, title: t.disputeReplyTitle, label: t.disputeReplyLabel, action: t.send, maxLength: 500);
+    if (note == null) return;
+    setState(() => _busyId = r.id);
+    try {
+      await repo.disputeReply(r.id, note);
+      _reload();
+    } catch (e) {
+      if (mounted) showMessage(context, errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
   Future<void> _respond(SlotRequest r, bool accept) async {
     setState(() => _busyId = r.id);
     try {
@@ -232,6 +266,10 @@ class _ManageSlotScreenState extends State<ManageSlotScreen> {
                       request: r,
                       slotEnded: slot.hasEnded,
                       slotStarted: slot.hasStarted,
+                      canCheckIn: DateTime.now().isAfter(slot.startsAt.subtract(const Duration(hours: 3))) &&
+                          DateTime.now().isBefore(slot.endsAt.add(const Duration(hours: 12))),
+                      onCheckIn: () => _checkIn(r),
+                      onReply: () => _reply(r),
                       busy: _busyId == r.id,
                       onAccept: () => _respond(r, true),
                       onDecline: () => _respond(r, false),
@@ -258,6 +296,9 @@ class _RequestTile extends StatelessWidget {
     required this.request,
     required this.slotEnded,
     this.slotStarted = false,
+    this.canCheckIn = false,
+    this.onCheckIn,
+    this.onReply,
     required this.busy,
     required this.onAccept,
     required this.onDecline,
@@ -269,6 +310,9 @@ class _RequestTile extends StatelessWidget {
 
   /// Requests can't be answered once the slot has begun (unanswered ones expire).
   final bool slotStarted;
+  final bool canCheckIn;
+  final VoidCallback? onCheckIn;
+  final VoidCallback? onReply;
   final bool busy;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
@@ -335,6 +379,16 @@ class _RequestTile extends StatelessWidget {
           (r.refundDue, Icons.currency_exchange, t.refundOwedTo(priceText(context, r.priceEgp)), AppColors.danger),
           (r.refundedAt != null, Icons.check_circle_outline, t.refundConfirmedLine, AppColors.nile),
           (r.lateCancels > 0, Icons.history_toggle_off, t.lateCancelsLine(r.lateCancels), AppColors.amber),
+          // Held payments
+          (r.isHeld && r.money == 'awaiting', Icons.lock_clock_outlined,
+              t.awaitingPayment(r.payDueAt == null ? '' : '${dayText(context, r.payDueAt!)} ${time(context, r.payDueAt!)}'),
+              AppColors.amber),
+          (r.isHeld && r.money == 'held', Icons.verified_user_outlined, t.heldByDentpass(priceText(context, r.priceEgp)), AppColors.nile),
+          (r.isHeld && r.checkedInAt != null, Icons.how_to_reg_outlined, t.checkedInLine, AppColors.nile),
+          (r.isHeld && r.money == 'released', Icons.check_circle_outline, t.releasedToYou, AppColors.nile),
+          (r.isHeld && (r.money == 'refund_due' || r.money == 'refunded'), Icons.undo_rounded, t.refundedToGuest, AppColors.blue),
+          (r.isHeld && r.money == 'disputed', Icons.gavel_rounded,
+              t.problemReportedLine(problemName(t, r.disputeReason)), AppColors.danger),
         ])
           if (show) ...[
             const SizedBox(height: 8),
@@ -344,6 +398,28 @@ class _RequestTile extends StatelessWidget {
               Expanded(child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700))),
             ]),
           ],
+        if (r.money == 'disputed') ...[
+          if (r.disputeNote.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(r.disputeNote, style: const TextStyle(height: 1.45, color: AppColors.body)),
+          ],
+          const SizedBox(height: 8),
+          if (r.disputeHostNote != null)
+            Text(t.yourReply(r.disputeHostNote!), style: const TextStyle(height: 1.45, color: AppColors.muted))
+          else
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton(onPressed: busy ? null : onReply, child: Text(t.disputeReplyTitle)),
+            ),
+        ],
+        if (r.isHeld && r.money == 'held' && r.checkedInAt == null && canCheckIn) ...[
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: busy ? null : onCheckIn,
+            icon: const Icon(Icons.pin_outlined),
+            label: Text(t.checkIn),
+          ),
+        ],
         if (r.message.isNotEmpty) ...[
           const SizedBox(height: 10),
           Text(r.message, style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.body)),

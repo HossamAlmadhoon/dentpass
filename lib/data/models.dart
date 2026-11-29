@@ -233,7 +233,21 @@ class Booking {
     this.confirmNeeded = false,
     this.refundDue = false,
     this.refundedAt,
+    this.payMode = 'direct',
+    this.money = 'none',
+    this.payDueAt,
   });
+
+  /// 'held': paid to DentPass in the app, which pays the host after the session. 'direct': paid to the host.
+  final String payMode;
+
+  /// none, awaiting (to pay), held, disputed, released (to the host), refund_due, refunded.
+  final String money;
+
+  /// Held mode: pay by this time or the place goes back.
+  final DateTime? payDueAt;
+
+  bool get isHeld => payMode == 'held';
 
   /// guest, host or system (released after an unconfirmed change).
   final String? cancelledBy;
@@ -277,6 +291,9 @@ class Booking {
         confirmNeeded: (m['confirm_needed'] as bool?) ?? false,
         refundDue: (m['refund_due'] as bool?) ?? false,
         refundedAt: m['refunded_at'] == null ? null : _date(m['refunded_at']),
+        payMode: (m['pay_mode'] as String?) ?? 'direct',
+        money: (m['money'] as String?) ?? 'none',
+        payDueAt: m['pay_due_at'] == null ? null : _date(m['pay_due_at']),
       );
 }
 
@@ -319,7 +336,23 @@ class SlotRequest {
     this.refundDue = false,
     this.refundedAt,
     this.lateCancels = 0,
+    this.payMode = 'direct',
+    this.money = 'none',
+    this.payDueAt,
+    this.checkedInAt,
+    this.disputeReason,
+    this.disputeNote = '',
+    this.disputeHostNote,
   });
+
+  final String payMode;
+  final String money;
+  final DateTime? payDueAt;
+  final DateTime? checkedInAt;
+  final String? disputeReason;
+  final String disputeNote;
+  final String? disputeHostNote;
+  bool get isHeld => payMode == 'held';
 
   final String? cancelledBy;
   final bool confirmNeeded;
@@ -366,6 +399,13 @@ class SlotRequest {
         refundDue: (m['refund_due'] as bool?) ?? false,
         refundedAt: m['refunded_at'] == null ? null : _date(m['refunded_at']),
         lateCancels: _int(m['late_cancels']),
+        payMode: (m['pay_mode'] as String?) ?? 'direct',
+        money: (m['money'] as String?) ?? 'none',
+        payDueAt: m['pay_due_at'] == null ? null : _date(m['pay_due_at']),
+        checkedInAt: m['checked_in_at'] == null ? null : _date(m['checked_in_at']),
+        disputeReason: m['dispute_reason'] as String?,
+        disputeNote: (m['dispute_note'] as String?) ?? '',
+        disputeHostNote: m['dispute_host_note'] as String?,
       );
 }
 
@@ -796,4 +836,154 @@ class FeeMonth {
         hostName: (m['full_name'] as String?) ?? '',
         hostPhone: m['phone'] as String?,
       );
+}
+
+/// Money a host is owed or was paid for a held booking.
+class Payout {
+  Payout({
+    required this.id,
+    required this.title,
+    required this.grossEgp,
+    required this.feeEgp,
+    required this.netEgp,
+    required this.status,
+    required this.createdAt,
+    this.startsAt,
+    this.sentAt,
+    this.sentRef,
+    this.hostName = '',
+    this.instapay,
+    this.verified = false,
+    this.sendAfter,
+  });
+
+  final String id;
+  final String title;
+  final DateTime? startsAt;
+  final int grossEgp;
+  final int feeEgp;
+  final int netEgp;
+
+  /// due or sent
+  final String status;
+  final DateTime createdAt;
+  final DateTime? sentAt;
+  final String? sentRef;
+
+  // Admin list
+  final String hostName;
+  final String? instapay;
+  final bool verified;
+  final DateTime? sendAfter;
+
+  factory Payout.fromMap(Map<String, dynamic> m) => Payout(
+        id: m['id'] as String,
+        title: (m['title'] as String?) ?? '',
+        startsAt: m['starts_at'] == null ? null : _date(m['starts_at']),
+        grossEgp: _int(m['gross_egp']),
+        feeEgp: _int(m['fee_egp']),
+        netEgp: _int(m['net_egp']),
+        status: (m['status'] as String?) ?? 'due',
+        createdAt: _date(m['created_at']),
+        sentAt: m['sent_at'] == null ? null : _date(m['sent_at']),
+        sentRef: m['sent_ref'] as String?,
+        hostName: (m['host_name'] as String?) ?? '',
+        instapay: m['instapay'] as String?,
+        verified: (m['verified'] as bool?) ?? false,
+        sendAfter: m['send_after'] == null ? null : _date(m['send_after']),
+      );
+}
+
+/// A payment DentPass owes back to a guest.
+class RefundDue {
+  RefundDue({
+    required this.id,
+    required this.amountEgp,
+    required this.title,
+    required this.guestName,
+    this.guestPhone,
+    this.guestInstapay,
+    this.providerRef,
+    this.note = '',
+  });
+
+  final String id;
+  final int amountEgp;
+  final String title;
+  final String guestName;
+  final String? guestPhone;
+  final String? guestInstapay;
+  final String? providerRef;
+  final String note;
+
+  factory RefundDue.fromMap(Map<String, dynamic> m) => RefundDue(
+        id: m['id'] as String,
+        amountEgp: _int(m['amount_egp']),
+        title: (m['title'] as String?) ?? '',
+        guestName: (m['guest_name'] as String?) ?? '',
+        guestPhone: m['guest_phone'] as String?,
+        guestInstapay: m['guest_instapay'] as String?,
+        providerRef: m['provider_ref'] as String?,
+        note: (m['note'] as String?) ?? '',
+      );
+}
+
+/// A problem a guest reported, waiting for an admin.
+class OpenDispute {
+  OpenDispute({
+    required this.bookingId,
+    required this.reason,
+    required this.note,
+    required this.title,
+    required this.guestName,
+    required this.hostName,
+    required this.amountEgp,
+    this.hostNote,
+    this.checkedInAt,
+  });
+
+  final String bookingId;
+  final String reason;
+  final String note;
+  final String? hostNote;
+  final String title;
+  final String guestName;
+  final String hostName;
+  final int amountEgp;
+  final DateTime? checkedInAt;
+
+  factory OpenDispute.fromMap(Map<String, dynamic> m) => OpenDispute(
+        bookingId: m['booking_id'] as String,
+        reason: (m['reason'] as String?) ?? 'other',
+        note: (m['note'] as String?) ?? '',
+        hostNote: m['host_note'] as String?,
+        title: (m['title'] as String?) ?? '',
+        guestName: (m['guest_name'] as String?) ?? '',
+        hostName: (m['host_name'] as String?) ?? '',
+        amountEgp: _int(m['amount_egp']),
+        checkedInAt: m['checked_in_at'] == null ? null : _date(m['checked_in_at']),
+      );
+}
+
+/// Everything the admin Money tab shows.
+class AdminMoney {
+  AdminMoney({required this.mode, required this.heldEgp, required this.disputes, required this.payouts, required this.refunds});
+
+  final String mode;
+  final int heldEgp;
+  final List<OpenDispute> disputes;
+  final List<Payout> payouts;
+  final List<RefundDue> refunds;
+
+  factory AdminMoney.fromMap(Map<String, dynamic> m) {
+    List<T> list<T>(String key, T Function(Map<String, dynamic>) make) =>
+        ((m[key] as List?) ?? const []).map((e) => make(e as Map<String, dynamic>)).toList();
+    return AdminMoney(
+      mode: (m['mode'] as String?) ?? 'direct',
+      heldEgp: _int(m['held_egp']),
+      disputes: list('disputes', OpenDispute.fromMap),
+      payouts: list('payouts', Payout.fromMap),
+      refunds: list('refunds', RefundDue.fromMap),
+    );
+  }
 }

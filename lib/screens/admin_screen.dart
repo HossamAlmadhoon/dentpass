@@ -23,7 +23,7 @@ class AdminScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return DefaultTabController(
-      length: 6,
+      length: 8,
       initialIndex: initialTab,
       child: Scaffold(
         appBar: AppBar(
@@ -39,10 +39,11 @@ class AdminScreen extends StatelessWidget {
               Tab(text: t.adminReports),
               Tab(text: t.adminSettings),
               Tab(text: t.adminFees),
+              Tab(text: t.adminMoney),
             ],
           ),
         ),
-        body: const TabBarView(children: [_Waiting(), _Members(), _Slots(), _Overview(), _Reports(), _Settings(), _Fees()]),
+        body: const TabBarView(children: [_Waiting(), _Members(), _Slots(), _Overview(), _Reports(), _Settings(), _Fees(), _Money()]),
       ),
     );
   }
@@ -810,6 +811,169 @@ class _FeesState extends State<_Fees> {
                       ]),
                   ]),
                 ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Held payments: problems to decide, payouts and refunds to send, and the switch.
+class _Money extends StatefulWidget {
+  const _Money();
+
+  @override
+  State<_Money> createState() => _MoneyState();
+}
+
+class _MoneyState extends State<_Money> {
+  late Future<AdminMoney> _data = repo.adminMoney();
+  bool _busy = false;
+
+  void _reload() => setState(() => _data = repo.adminMoney());
+
+  Future<void> _run(Future<void> Function() step, [String? done]) async {
+    setState(() => _busy = true);
+    try {
+      await step();
+      if (mounted && done != null) showMessage(context, done);
+      _reload();
+    } catch (e) {
+      if (mounted) showMessage(context, errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _decide(OpenDispute d, String outcome) async {
+    final t = AppLocalizations.of(context);
+    final note = await askText(context,
+        title: outcome == 'host' ? t.payHostQuestion(d.hostName) : t.refundGuestQuestion(d.guestName),
+        label: t.adminNoteLabel,
+        action: outcome == 'host' ? t.payHost : t.refundGuest,
+        maxLength: 500);
+    if (note == null) return;
+    await _run(() => repo.adminResolveDispute(d.bookingId, outcome, note));
+  }
+
+  Future<void> _sendPayout(Payout p) async {
+    final t = AppLocalizations.of(context);
+    final ref = await askText(context,
+        title: t.payoutSendTitle(priceText(context, p.netEgp), p.hostName),
+        help: t.payoutSendHelp(p.instapay ?? '-'),
+        label: t.transferRef,
+        action: t.markSent);
+    if (ref == null) return;
+    await _run(() => repo.adminMarkPayoutSent(p.id, ref));
+  }
+
+  Future<void> _sendRefund(RefundDue r) async {
+    final t = AppLocalizations.of(context);
+    final ref = await askText(context,
+        title: t.refundSendTitle(priceText(context, r.amountEgp), r.guestName),
+        help: t.refundSendHelp(r.guestInstapay ?? r.guestPhone ?? '-'),
+        label: t.transferRef,
+        action: t.markSent);
+    if (ref == null) return;
+    await _run(() => repo.adminMarkRefundSent(r.id, ref));
+  }
+
+  Widget _card(List<Widget> children) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return FutureBuilder<AdminMoney>(
+      future: _data,
+      builder: (context, snap) {
+        if (snap.hasError) return ErrorView(error: snap.error!, onRetry: _reload);
+        if (!snap.hasData) return const LoadingView();
+        final m = snap.data!;
+        final held = m.mode == 'held';
+        return RefreshIndicator(
+          onRefresh: () async => _reload(),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: held,
+                title: Text(t.heldModeSwitch, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(held ? t.heldModeOn : t.heldModeOff),
+                onChanged: _busy
+                    ? null
+                    : (v) async {
+                        if (!await confirmAction(context, title: v ? t.heldModeOnQuestion : t.heldModeOffQuestion,
+                            body: v ? t.heldModeOnBody : t.heldModeOffBody, action: t.yesSwitch)) {
+                          return;
+                        }
+                        await _run(() => repo.adminSetPaymentsMode(v ? 'held' : 'direct'));
+                      },
+              ),
+              const SizedBox(height: 4),
+              Text(t.moneyHeldNow(priceText(context, m.heldEgp)), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 16),
+              ListHeading(t.problemsToDecide(m.disputes.length)),
+              for (final d in m.disputes)
+                _card([
+                  Text(d.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(t.disputeWho(d.guestName, d.hostName, priceText(context, d.amountEgp)),
+                      style: const TextStyle(color: AppColors.body)),
+                  const SizedBox(height: 6),
+                  Text('${problemName(t, d.reason)}${d.note.isEmpty ? '' : ': ${d.note}'}',
+                      style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                  if (d.hostNote != null) Text(t.hostSays(d.hostNote!), style: const TextStyle(color: AppColors.body)),
+                  Text(d.checkedInAt != null ? t.checkedInLine : t.noCheckIn,
+                      style: TextStyle(color: d.checkedInAt != null ? AppColors.nile : AppColors.amber, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(child: OutlinedButton(onPressed: _busy ? null : () => _decide(d, 'guest'), child: Text(t.refundGuest))),
+                    const SizedBox(width: 10),
+                    Expanded(child: FilledButton(onPressed: _busy ? null : () => _decide(d, 'host'), child: Text(t.payHost))),
+                  ]),
+                ]),
+              const SizedBox(height: 8),
+              ListHeading(t.payoutsToSend(m.payouts.length)),
+              for (final p in m.payouts)
+                _card([
+                  Row(children: [
+                    Expanded(child: NameWithMark(name: p.hostName, verified: p.verified, style: const TextStyle(fontWeight: FontWeight.w800))),
+                    Text(priceText(context, p.netEgp), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  ]),
+                  Text(p.title, style: const TextStyle(color: AppColors.body)),
+                  Text(t.payoutLine(priceText(context, p.grossEgp), priceText(context, p.feeEgp)),
+                      style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                  Text(p.instapay ?? t.noPayoutDetails,
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(fontWeight: FontWeight.w700, color: p.instapay == null ? AppColors.danger : AppColors.ink)),
+                  if (p.sendAfter != null && p.sendAfter!.isAfter(DateTime.now()))
+                    Text(t.payoutWaits(fullDate(context, p.sendAfter!)), style: const TextStyle(color: AppColors.amber, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 8),
+                  FilledButton(onPressed: _busy || p.instapay == null ? null : () => _sendPayout(p), child: Text(t.markSent)),
+                ]),
+              const SizedBox(height: 8),
+              ListHeading(t.refundsToSend(m.refunds.length)),
+              for (final r in m.refunds)
+                _card([
+                  Row(children: [
+                    Expanded(child: Text(r.guestName, style: const TextStyle(fontWeight: FontWeight.w800))),
+                    Text(priceText(context, r.amountEgp), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  ]),
+                  Text(r.title, style: const TextStyle(color: AppColors.body)),
+                  Text(r.guestInstapay ?? r.guestPhone ?? '-',
+                      textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if (r.providerRef != null)
+                    Text(t.gatewayRef(r.providerRef!), style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                  const SizedBox(height: 8),
+                  FilledButton(onPressed: _busy ? null : () => _sendRefund(r), child: Text(t.markSent)),
+                ]),
             ],
           ),
         );

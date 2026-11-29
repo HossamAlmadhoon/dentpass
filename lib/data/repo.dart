@@ -289,6 +289,61 @@ class Repo {
     await db.rpc('admin_clear_strikes', params: {'p_user': userId});
   }
 
+  // ---- Held payments (DentPass holds the money until the session happens)
+
+  /// Opens the gateway's checkout for this booking; returns the page to go to.
+  Future<String> startPayment(String bookingId) async {
+    final res = await db.functions.invoke('payments', body: {'action': 'checkout', 'booking_id': bookingId});
+    final data = res.data;
+    if (data is Map && data['url'] is String) return data['url'] as String;
+    throw Exception(data is Map ? '${data['error']}' : 'payments not set up');
+  }
+
+  /// The guest's 4-digit check-in code (null once checked in).
+  Future<String?> myCheckinCode(String bookingId) async =>
+      await db.rpc('my_checkin_code', params: {'p_booking': bookingId}) as String?;
+
+  /// The host types the guest's code. Returns 'ok', 'wrong' or 'locked'.
+  Future<String> checkIn(String bookingId, String code) async =>
+      '${await db.rpc('check_in', params: {'p_booking': bookingId, 'p_code': code})}';
+
+  /// The guest is happy: DentPass can pay the host now.
+  Future<void> releasePayment(String bookingId) async {
+    await db.rpc('release_payment', params: {'p_booking': bookingId});
+  }
+
+  Future<void> reportProblem(String bookingId, String reason, String note) async {
+    await db.rpc('report_problem', params: {'p_booking': bookingId, 'p_reason': reason, 'p_note': note});
+  }
+
+  Future<void> disputeReply(String bookingId, String note) async {
+    await db.rpc('dispute_reply', params: {'p_booking': bookingId, 'p_note': note});
+  }
+
+  Future<List<Payout>> hostPayouts() async {
+    final rows = await db.rpc('host_payouts') as List;
+    return rows.map((r) => Payout.fromMap(r as Map<String, dynamic>)).toList();
+  }
+
+  Future<AdminMoney> adminMoney() async =>
+      AdminMoney.fromMap(Map<String, dynamic>.from(await db.rpc('admin_money') as Map));
+
+  Future<void> adminResolveDispute(String bookingId, String outcome, String note) async {
+    await db.rpc('admin_resolve_dispute', params: {'p_booking': bookingId, 'p_outcome': outcome, 'p_note': note});
+  }
+
+  Future<void> adminMarkPayoutSent(String payoutId, String ref) async {
+    await db.rpc('admin_mark_payout_sent', params: {'p_payout': payoutId, 'p_ref': ref});
+  }
+
+  Future<void> adminMarkRefundSent(String paymentId, String ref) async {
+    await db.rpc('admin_mark_refund_sent', params: {'p_payment': paymentId, 'p_ref': ref});
+  }
+
+  Future<void> adminSetPaymentsMode(String mode) async {
+    await db.rpc('admin_set_payments_mode', params: {'p_mode': mode});
+  }
+
   /// "I've paid": tells the host the money was sent.
   Future<void> markPaid(String bookingId) async {
     await db.rpc('mark_paid', params: {'p_booking': bookingId});

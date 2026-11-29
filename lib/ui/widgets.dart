@@ -23,6 +23,19 @@ String errorText(BuildContext context, Object e) {
   final msg = raw.toLowerCase();
   if (msg.contains('slot full')) return t.errSlotFull;
   if (msg.contains('use cancel')) return t.errUseCancel;
+  if (msg.contains('pay in the app')) return t.errPayInApp;
+  if (msg.contains('payment window over')) return t.errPayWindowOver;
+  if (msg.contains('payments not set up')) return t.errPaymentsNotSetUp;
+  if (msg.contains('nothing to pay')) return t.errNothingToPay;
+  if (msg.contains('too late to report')) return t.errTooLateToReport;
+  if (msg.contains('not started')) return t.errNotStarted;
+  if (msg.contains('already replied')) return t.errAlreadyReplied;
+  if (msg.contains('reference needed')) return t.errReferenceNeeded;
+  if (msg.contains('payout details just changed')) return t.errPayoutJustChanged;
+  if (msg.contains('no payout details')) return t.noPayoutDetails;
+  if (msg.contains('money pending')) return t.errMoneyPending;
+  if (msg.contains('not now')) return t.errCheckInNotNow;
+  if (msg.contains('nothing to') || msg.contains('not due')) return t.errChangedMeanwhile;
   if (msg.contains('reason needed')) return t.cancelReasonNeeded;
   if (msg.contains('slot cancelled')) return t.errSlotCancelled;
   if (msg.contains('too close to start')) return t.errTooClose;
@@ -654,4 +667,50 @@ class CancelledBanner extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// What the guest said went wrong.
+String problemName(AppLocalizations t, String? reason) => switch (reason) {
+      'host_no_show' => t.problemHostNoShow,
+      'not_as_described' => t.problemNotAsDescribed,
+      _ => t.reasonOther,
+    };
+
+/// A small dialog asking for one line of text (a code, a note, a reference). Null if cancelled.
+Future<String?> askText(BuildContext context,
+    {required String title, required String label, required String action, String? help, int? digits, int maxLength = 100}) {
+  final t = AppLocalizations.of(context);
+  final field = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (help != null) ...[
+          Text(help, style: const TextStyle(color: AppColors.body, height: 1.4)),
+          const SizedBox(height: 10),
+        ],
+        TextField(
+          controller: field,
+          autofocus: true,
+          keyboardType: digits != null ? TextInputType.number : TextInputType.text,
+          maxLength: digits ?? maxLength,
+          textDirection: digits != null ? TextDirection.ltr : null,
+          style: digits != null ? const TextStyle(fontSize: 24, letterSpacing: 8, fontWeight: FontWeight.w700) : null,
+          decoration: InputDecoration(labelText: label, counterText: digits != null ? '' : null),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t.cancel)),
+        FilledButton(
+          onPressed: () {
+            final v = latinDigits(field.text.trim());
+            if (v.isEmpty || (digits != null && v.length != digits)) return;
+            Navigator.pop(ctx, v);
+          },
+          child: Text(action),
+        ),
+      ],
+    ),
+  );
 }

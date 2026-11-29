@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:dentpass/data/areas.dart';
 import 'package:dentpass/data/models.dart';
@@ -181,6 +182,10 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                   _ConfirmChange(booking: booking, slot: slot, onDone: _reload, onCancel: () => _cancel(booking, slot)),
                   const SizedBox(height: 12),
                 ],
+                if (!isHost && booking != null && booking.isHeld && booking.money != 'none') ...[
+                  _HeldBox(slot: slot, booking: booking, profile: widget.profile, onChanged: _reload),
+                  const SizedBox(height: 12),
+                ],
                 if (booking != null && booking.refundDue) ...[
                   _RefundDue(booking: booking, onDone: _reload),
                   const SizedBox(height: 12),
@@ -280,7 +285,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                         SlotMiniMap(slot: slot),
                       ],
                       if (!isHost && booking?.status == BookingStatus.accepted && slot.kind != SlotKind.cover &&
-                          booking!.totalEgp > 0) ...[
+                          !booking!.isHeld && booking.totalEgp > 0) ...[
                         const SizedBox(height: 20),
                         _PayBox(slot: slot, booking: booking, onChanged: _reload),
                       ],
@@ -592,6 +597,222 @@ class _RefundDue extends StatelessWidget {
           },
           child: Text(t.refundReceived),
         ),
+      ]),
+    );
+  }
+}
+
+/// Held payments, guest side: pay, show the check-in code, say "all good" or report a problem.
+class _HeldBox extends StatefulWidget {
+  const _HeldBox({required this.slot, required this.booking, required this.profile, required this.onChanged});
+  final Slot slot;
+  final Booking booking;
+  final Profile profile;
+  final VoidCallback onChanged;
+
+  @override
+  State<_HeldBox> createState() => _HeldBoxState();
+}
+
+class _HeldBoxState extends State<_HeldBox> {
+  bool _busy = false;
+  Future<String?>? _code;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.booking.money == 'held') _code = repo.myCheckinCode(widget.booking.id);
+  }
+
+  Future<void> _run(Future<void> Function() step) async {
+    setState(() => _busy = true);
+    try {
+      await step();
+    } catch (e) {
+      if (mounted) showMessage(context, errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _pay() => _run(() async {
+        final url = await repo.startPayment(widget.booking.id);
+        await launchUrl(Uri.parse(url), webOnlyWindowName: '_self');
+      });
+
+  Future<void> _allGood() async {
+    final t = AppLocalizations.of(context);
+    if (!await confirmAction(context, title: t.releaseQuestion, body: t.releaseBody, action: t.releaseNow)) return;
+    await _run(() async {
+      await repo.releasePayment(widget.booking.id);
+      widget.onChanged();
+    });
+  }
+
+  Future<void> _problem() async {
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _ProblemSheet(bookingId: widget.booking.id),
+    );
+    if (done == true) widget.onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final b = widget.booking;
+    final amount = priceText(context, b.priceEgp);
+    final started = !widget.slot.startsAt.isAfter(DateTime.now());
+
+    final (IconData icon, Color ink, Color tint, String title, String body) = switch (b.money) {
+      'awaiting' => (Icons.lock_clock_outlined, AppColors.nile, Colors.white, t.heldPayTitle(amount),
+          t.heldPayBody(b.payDueAt == null ? '' : '${dayText(context, b.payDueAt!)} ${time(context, b.payDueAt!)}')),
+      'held' => (Icons.verified_user_outlined, AppColors.nile, AppColors.nileTint, t.heldTitle, t.heldBody),
+      'disputed' => (Icons.gavel_rounded, AppColors.amber, AppColors.amberTint, t.disputedTitle, t.disputedBody),
+      'released' => (Icons.check_circle_outline, AppColors.nile, AppColors.nileTint, t.releasedTitle,
+          b.status == BookingStatus.cancelled ? t.releasedLateBody : t.releasedBody),
+      'refund_due' => (Icons.undo_rounded, AppColors.blue, AppColors.blueTint, t.refundComingTitle(amount),
+          (widget.profile.instapay ?? '').isEmpty ? t.refundComingNoInstapay : t.refundComingBody(widget.profile.instapay!)),
+      _ => (Icons.check_circle_outline, AppColors.nile, AppColors.nileTint, t.refundedTitle(amount), t.refundedBody),
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: b.money == 'awaiting' ? AppColors.nile : tint, width: 1.5),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(icon, color: ink),
+          const SizedBox(width: 8),
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+        ]),
+        const SizedBox(height: 6),
+        Text(body, style: const TextStyle(color: AppColors.body, height: 1.45)),
+        if (b.money == 'awaiting') ...[
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _busy ? null : _pay,
+            icon: const Icon(Icons.lock_outline_rounded),
+            label: Text(t.payNow(amount)),
+          ),
+        ],
+        if (b.money == 'held')
+          FutureBuilder<String?>(
+            future: _code,
+            builder: (context, snap) {
+              if (snap.connectionState != ConnectionState.done) return const SizedBox(height: 8);
+              final code = snap.data;
+              return Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: code == null
+                    ? Row(children: [
+                        const Icon(Icons.how_to_reg_outlined, size: 18, color: AppColors.nile),
+                        const SizedBox(width: 6),
+                        Text(t.checkedIn, style: const TextStyle(color: AppColors.nile, fontWeight: FontWeight.w700)),
+                      ])
+                    : Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                        child: Column(children: [
+                          Text(t.checkinCodeLabel, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                          const SizedBox(height: 2),
+                          Text(code,
+                              textDirection: TextDirection.ltr,
+                              style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 10)),
+                          Text(t.checkinCodeHelp,
+                              textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: AppColors.body)),
+                        ]),
+                      ),
+              );
+            },
+          ),
+        if (b.money == 'held' && started) ...[
+          const SizedBox(height: 12),
+          FilledButton(onPressed: _busy ? null : _allGood, child: Text(t.releaseNow)),
+          const SizedBox(height: 6),
+          OutlinedButton(onPressed: _busy ? null : _problem, child: Text(t.reportProblem)),
+        ],
+      ]),
+    );
+  }
+}
+
+class _ProblemSheet extends StatefulWidget {
+  const _ProblemSheet({required this.bookingId});
+  final String bookingId;
+
+  @override
+  State<_ProblemSheet> createState() => _ProblemSheetState();
+}
+
+class _ProblemSheetState extends State<_ProblemSheet> {
+  String? _reason;
+  final _note = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final t = AppLocalizations.of(context);
+    if (_reason == null || (_reason != 'host_no_show' && _note.text.trim().length < 3)) {
+      showMessage(context, t.problemNeedsReason);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await repo.reportProblem(widget.bookingId, _reason!, _note.text.trim());
+      if (mounted) {
+        showMessage(context, t.problemSent);
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) showMessage(context, errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final reasons = {
+      'host_no_show': t.problemHostNoShow,
+      'not_as_described': t.problemNotAsDescribed,
+      'other': t.reasonOther,
+    };
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(t.reportProblem, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        Text(t.problemIntro, style: const TextStyle(color: AppColors.body, height: 1.45)),
+        const SizedBox(height: 8),
+        RadioGroup<String>(
+          groupValue: _reason,
+          onChanged: (v) => setState(() => _reason = v),
+          child: Column(children: [
+            for (final e in reasons.entries)
+              RadioListTile<String>(value: e.key, title: Text(e.value), contentPadding: EdgeInsets.zero),
+          ]),
+        ),
+        TextField(
+          controller: _note,
+          maxLength: 500,
+          maxLines: 3,
+          decoration: InputDecoration(labelText: _reason == 'host_no_show' ? t.cancelNoteOptional : t.problemWhatHappened),
+        ),
+        const SizedBox(height: 8),
+        FilledButton(onPressed: _busy ? null : _send, child: Text(t.problemSend)),
       ]),
     );
   }

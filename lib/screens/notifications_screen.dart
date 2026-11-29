@@ -56,6 +56,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         'paused_guest' => t.nPausedGuest,
         'member_strike' => t.nMemberStrike,
         'pause_lifted' => t.nPauseLifted,
+        'booking_accepted_pay' => t.nAcceptedPay(n.slotTitle),
+        'payment_received' => t.nPaymentReceived(n.slotTitle),
+        'payment_missed' => t.nPaymentMissed(n.slotTitle),
+        'checked_in' => t.nCheckedIn(n.slotTitle),
+        'payment_released' => t.nPaymentReleased(n.slotTitle),
+        'payout_sent' => t.nPayoutSent(n.slotTitle),
+        'payment_disputed' => t.nPaymentDisputed(n.slotTitle),
+        'dispute_closed' => t.nDisputeClosed(n.slotTitle),
+        'refund_coming' => t.nRefundComing(n.slotTitle),
+        'refund_sent' => t.nRefundSent(n.slotTitle),
+        'payout_details_changed' => t.nPayoutDetailsChanged,
+        'dispute_opened' || 'dispute_reply' => t.nDisputeAdmin(n.slotTitle),
+        'refund_to_send' => t.nRefundToSend(n.slotTitle),
+        'payout_to_send' => t.nPayoutToSend(n.slotTitle),
+        'payment_problem' => t.nPaymentProblem,
         _ => t.nGeneric,
       };
 
@@ -69,6 +84,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           (Icons.cancel_outlined, AppColors.danger, AppColors.dangerTint),
         'booking_expired' => (Icons.timer_off_outlined, AppColors.body, AppColors.track),
         'slot_changed_confirm' => (Icons.event_repeat_outlined, AppColors.amber, AppColors.amberTint),
+        'booking_accepted_pay' => (Icons.lock_clock_outlined, AppColors.nile, AppColors.nileTint),
+        'payment_received' || 'checked_in' || 'payment_released' || 'payout_sent' || 'refund_sent' =>
+          (Icons.verified_user_outlined, AppColors.nile, AppColors.nileTint),
+        'payment_missed' => (Icons.timer_off_outlined, AppColors.danger, AppColors.dangerTint),
+        'payment_disputed' || 'dispute_opened' || 'dispute_reply' || 'dispute_closed' || 'payment_problem' =>
+          (Icons.gavel_rounded, AppColors.amber, AppColors.amberTint),
+        'refund_coming' || 'refund_to_send' || 'payout_to_send' => (Icons.payments_outlined, AppColors.blue, AppColors.blueTint),
+        'payout_details_changed' => (Icons.shield_outlined, AppColors.amber, AppColors.amberTint),
         'refund_confirmed' || 'pause_lifted' => (Icons.check_circle_outline, AppColors.nile, AppColors.nileTint),
         'strike_host' || 'strike_guest' || 'member_strike' => (Icons.warning_amber_rounded, AppColors.amber, AppColors.amberTint),
         'paused_host' || 'paused_guest' => (Icons.pause_circle_outline, AppColors.danger, AppColors.dangerTint),
@@ -81,7 +104,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       };
 
   bool _canOpen(AppNotification n) =>
-      n.type == 'review_received' || (n.type == 'report_received' && widget.profile.isAdmin) || n.slotId != null;
+      n.type == 'review_received' || (n.type == 'report_received' && widget.profile.isAdmin) ||
+      (_adminMoney.contains(n.type) && widget.profile.isAdmin) || n.slotId != null;
+
+  static const _adminMoney = {'dispute_opened', 'dispute_reply', 'refund_to_send', 'payout_to_send', 'payment_problem'};
 
   void _open(AppNotification n) {
     final slotId = n.slotId;
@@ -90,9 +116,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       screen = MemberScreen(userId: widget.profile.id, viewer: widget.profile);
     } else if (n.type == 'report_received') {
       screen = const AdminScreen(initialTab: 4);
+    } else if (_adminMoney.contains(n.type) && widget.profile.isAdmin) {
+      screen = const AdminScreen(initialTab: 7);
     } else if (slotId == null) {
       return;
-    } else if (n.type == 'booking_requested' || n.type == 'booking_cancelled' || n.type == 'host_reminder' || n.type == 'booking_paid' || n.type == 'refund_confirmed') {
+    } else if (n.type == 'booking_requested' || n.type == 'booking_cancelled' || n.type == 'host_reminder' || n.type == 'booking_paid' || n.type == 'refund_confirmed' ||
+        n.type == 'payment_released' || n.type == 'payout_sent' || n.type == 'payment_disputed') {
       screen = ManageSlotScreen(slotId: slotId, profile: widget.profile);
     } else {
       screen = SlotDetailScreen(slotId: slotId, profile: widget.profile);
