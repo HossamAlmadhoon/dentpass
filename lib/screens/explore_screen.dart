@@ -58,6 +58,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
   DateTime? _day;
   String? _area;
   bool _showMap = false;
+
+  /// Showing hosts instead of slots.
+  bool _hostsMode = false;
+  Future<List<HostSummary>>? _hosts;
+  MemberCounts? _counts;
   bool _nearMe = false;
   LatLng? _me;
   late Future<List<Slot>> _slots;
@@ -68,6 +73,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void initState() {
     super.initState();
     _fetch();
+    repo.memberCounts().then((c) {
+      if (mounted) setState(() => _counts = c);
+    }).catchError((_) {});
   }
 
   @override
@@ -89,6 +97,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void _fetch() {
     final (from, to) = _range();
     _slots = repo.feed(kinds: _kindsFor(_filter), area: _area, query: _search.text, from: from, to: to);
+    // Hosts: the whole list in hosts mode, or the ones matching a search above the slots
+    final searching = _search.text.trim().isNotEmpty;
+    _hosts = _hostsMode || searching ? repo.hosts(area: _area, query: _search.text) : null;
     repo.unreadCount().then((n) {
       if (mounted) setState(() => _unread = n);
     }).catchError((_) {});
@@ -309,6 +320,36 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
         );
 
+    if (_hostsMode) {
+      return Row(children: [
+        Expanded(
+          child: TextField(
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.searchHosts, isDense: true),
+            onSubmitted: (_) => _load(),
+          ),
+        ),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 140,
+          child: DropdownButtonFormField<String?>(
+            initialValue: _area,
+            isExpanded: true,
+            decoration: const InputDecoration(isDense: true),
+            items: [
+              DropdownMenuItem<String?>(value: null, child: Text(t.allAreas, overflow: TextOverflow.ellipsis)),
+              for (final a in areaKeys)
+                DropdownMenuItem<String?>(value: a, child: Text(areaName(context, a), overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: (v) {
+              _area = v;
+              _load();
+            },
+          ),
+        ),
+      ]);
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(
@@ -431,15 +472,33 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 HomeHeader(profile: widget.profile, refreshKey: _refreshKey),
                 VerifyBanner(profile: widget.profile, onChanged: widget.onProfileChanged ?? () {}),
                 const SizedBox(height: 8),
-                HostsStrip(profile: widget.profile, refreshKey: _refreshKey),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(t.exploreTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, height: 1.2)),
+                // Slots or hosts: same place, one tap apart
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: false, icon: const Icon(Icons.event_seat_outlined), label: Text(t.slotsTitle)),
+                    ButtonSegment(value: true, icon: const Icon(Icons.groups_outlined), label: Text(t.hostsTitle)),
+                  ],
+                  selected: {_hostsMode},
+                  onSelectionChanged: (v) {
+                    _hostsMode = v.first;
+                    _load();
+                  },
                 ),
                 const SizedBox(height: 12),
                 _filters(t),
                 const SizedBox(height: 14),
-                if (snap.hasError)
+                if (_hostsMode) ...[
+                  if (_counts != null && _counts!.show)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                      child: Text(
+                        t.communityLine(_counts!.count('members'), _counts!.count('dentists'), _counts!.count('students')),
+                        style: const TextStyle(color: AppColors.body, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  _HostResults(future: _hosts, viewer: widget.profile),
+                ] else if (snap.hasError)
                   ErrorView(error: snap.error!, onRetry: _load)
                 else if (!snap.hasData)
                   const SkeletonList()
@@ -449,17 +508,55 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     actionLabel: widget.onPostSlot == null ? null : t.emptyFeedAction,
                     onAction: widget.onPostSlot,
                   )
-                else
+                else ...[
+                  // Searching a name: matching hosts first
+                  if (_search.text.trim().isNotEmpty)
+                    _HostResults(future: _hosts, viewer: widget.profile, limit: 3, heading: t.hostsTitle, quietWhenEmpty: true),
                   for (final s in slots)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: SlotCard(slot: s, distanceKm: _distance(s), onTap: () => _openSlot(s)),
                     ),
+                ],
               ],
             ),
           );
         },
       ),
+    );
+  }
+}
+
+/// Hosts from a search or the hosts list. With [limit], shows only the first few under a heading.
+class _HostResults extends StatelessWidget {
+  const _HostResults({required this.future, required this.viewer, this.limit, this.heading, this.quietWhenEmpty = false});
+  final Future<List<HostSummary>>? future;
+  final Profile viewer;
+  final int? limit;
+  final String? heading;
+  final bool quietWhenEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    if (future == null) return const SizedBox.shrink();
+    return FutureBuilder<List<HostSummary>>(
+      future: future,
+      builder: (context, snap) {
+        if (snap.hasError) return quietWhenEmpty ? const SizedBox.shrink() : ErrorView(error: snap.error!, onRetry: () {});
+        if (!snap.hasData) return quietWhenEmpty ? const SizedBox.shrink() : const SkeletonList();
+        final hosts = limit == null ? snap.data! : snap.data!.take(limit!).toList();
+        if (hosts.isEmpty) return quietWhenEmpty ? const SizedBox.shrink() : EmptyView(text: t.noHosts);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (heading != null) ListHeading(heading!),
+          for (final h in hosts)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: HostCard(host: h, onTap: () => openHost(context, viewer, h.id)),
+            ),
+          if (heading != null) ListHeading(t.slotsTitle),
+        ]);
+      },
     );
   }
 }

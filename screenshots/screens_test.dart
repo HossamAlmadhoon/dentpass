@@ -12,7 +12,6 @@ import 'package:dentpass/data/repo.dart';
 import 'package:dentpass/l10n/app_localizations.dart';
 import 'package:dentpass/screens/basic_details_screen.dart';
 import 'package:dentpass/screens/home_shell.dart';
-import 'package:dentpass/screens/hosts_screen.dart';
 import 'package:dentpass/screens/info_screens.dart';
 import 'package:dentpass/screens/manage_slot_screen.dart';
 import 'package:dentpass/screens/member_screen.dart';
@@ -368,6 +367,7 @@ void main() {
     await _show(t, '06_member', MemberScreen(userId: 'h1', viewer: _me()), height: 1400);
     await _show(t, '06_notifications', NotificationsScreen(profile: _me()));
     await _show(t, '06_tour', const WelcomeTour());
-    await _show(t, '06_hosts', HostsScreen(viewer: _me()));
+    await _show(t, '06_hosts', HomeShell(profile: _me(), onProfileChanged: () {}), height: 1300,
+        then: () => t.tap(find.text('المضيفون')));
   });
 }

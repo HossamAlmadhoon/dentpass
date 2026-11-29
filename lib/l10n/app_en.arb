@@ -870,5 +870,6 @@
   "searchHosts": "Search hosts",
   "seeAll": "See all",
   "showMemberCount": "Show member count in the app",
-  "showMemberCountHint": "Members see how many dentists and students are on DentPass. Turn on once the numbers look good."
+  "showMemberCountHint": "Members see how many dentists and students are on DentPass. Turn on once the numbers look good.",
+  "slotsTitle": "Slots"
 }
