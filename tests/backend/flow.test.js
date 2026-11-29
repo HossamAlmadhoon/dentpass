@@ -131,8 +131,11 @@ test('DentPass: sign-up to booking, with every permission check', async () => {
 
   const mine = ok(await guest.c.from('bookings').select().eq('slot_id', caseId).eq('user_id', guest.id).maybeSingle(), 'my booking for this slot');
   assert.equal(mine.status, 'pending');
-  const myList = ok(await guest.c.from('bookings').select('*, slots(*)').eq('user_id', guest.id).order('created_at', { ascending: false }), 'my bookings');
+  const myList = ok(await guest.c.rpc('my_bookings'), 'my bookings');
   assert.equal(myList[0].slots.title, 'Implant case');
+  assert.equal(myList[0].slots.address, '', 'no address before acceptance');
+  const direct = ok(await guest.c.from('slots').select('address').eq('id', caseId), 'reading the slot row directly');
+  assert.equal(direct.length, 0, 'slot rows are for their host only');
   ok(await guest.c.rpc('book_slot', { p_slot: coverId, p_message: '' }), 'offer to cover');
 
   // ---- Host side
@@ -155,7 +158,7 @@ test('DentPass: sign-up to booking, with every permission check', async () => {
   const notes = ok(await guest.c.from('notifications').select('*, slots(title)').eq('user_id', guest.id).order('created_at', { ascending: false }), 'notifications');
   const types = notes.map((n) => n.type);
   assert.ok(types.includes('verification_approved') && types.includes('booking_accepted'), `guest notifications: ${types}`);
-  assert.equal(notes.find((n) => n.type === 'booking_accepted').slots.title, 'Implant case');
+  assert.equal(notes.find((n) => n.type === 'booking_accepted').slot_title, 'Implant case');
   ok(await guest.c.from('notifications').update({ read: true }).eq('user_id', guest.id).eq('read', false), 'mark read');
   const unread = ok(await guest.c.from('notifications').select('id').eq('user_id', guest.id).eq('read', false), 'unread count');
   assert.equal(unread.length, 0);

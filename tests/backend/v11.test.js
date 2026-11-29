@@ -67,11 +67,15 @@ test('Security', async () => {
   await denied(b.c.from('profiles').update({ is_admin: true }).eq('id', b.id).select(), 'make myself admin');
   await denied(b.c.from('profiles').update({ status: 'approved' }).eq('id', b.id).select(), 'approve myself');
   await denied(b.c.from('profiles').update({ phone: '<script>' }).eq('id', b.id).select(), 'phone must be a number');
+  await denied(b.c.from('profiles').update({ id_path: `${a.id}/national_id.jpg` }).eq('id', b.id).select(), "point my profile at someone else's ID");
+  await denied(b.c.from('profiles').update({ avatar_path: `${a.id}/avatar.jpg` }).eq('id', b.id).select(), "use someone else's photo");
   const s = ok(await a.c.from('slots').insert({
     host_id: a.id, title: `Sec ${run}`, description: '', kind: 'observe', area: 'giza', address: 'x',
     capacity: 2, price_egp: 100, need_role: null, photo_paths: [], starts_at: inHours(4), ends_at: inHours(5),
   }).select().single(), 'post');
   await denied(a.c.from('slots').update({ host_id: b.id }).eq('id', s.id).select(), 'give my slot to someone else');
+  await denied(a.c.from('slots').update({ photo_paths: [`${b.id}/x.jpg`] }).eq('id', s.id).select(), "use someone else's photos");
+  await denied(b.c.from('slots').select('address').eq('id', s.id), "read a slot's address directly");
   await denied(b.c.from('slots').update({ title: 'Hacked' }).eq('id', s.id).select(), "edit someone else's slot");
   ok(await b.c.rpc('book_slot', { p_slot: s.id, p_message: '' }), 'book');
   const note = ok(await a.c.from('notifications').select('id').eq('user_id', a.id).limit(1).single(), 'my notification');

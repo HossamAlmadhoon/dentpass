@@ -3,6 +3,10 @@
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
+  <!-- Only these servers may run code or receive data from this page. The hash belongs to the small script
+       at the bottom: if that script changes, the "Check the app starts" step fails until this is updated. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-74m2Ul2MMzlRKpK3NOBxKQ5Tf/oNeK3sdINiiIeJcE0=' https://www.gstatic.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ezfhozjfegtcyrwmvqpc.supabase.co https://tile.openstreetmap.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: blob: https://ezfhozjfegtcyrwmvqpc.supabase.co wss://ezfhozjfegtcyrwmvqpc.supabase.co https://www.gstatic.com https://fonts.gstatic.com https://tile.openstreetmap.org; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="DentPass: seats to watch cases, courses, chairs for rent and shift cover, from checked dentists in Egypt.">
@@ -56,6 +60,8 @@
     <div class="bar"></div>
   </div>
   <script>
+    // Never inside another site's frame (stops "clickjacking" tricks)
+    if (window.top !== window.self) { try { window.top.location = window.self.location.href; } catch (e) { document.documentElement.innerHTML = ''; } }
     // Hide the splash once Flutter has drawn its first screen
     window.addEventListener('flutter-first-frame', function () {
       var s = document.getElementById('splash');

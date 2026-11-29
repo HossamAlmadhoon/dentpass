@@ -283,12 +283,9 @@ class Repo {
   }
 
   Future<List<Booking>> myBookings() async {
-    final rows = await db
-        .from('bookings')
-        .select('*, slots(*)')
-        .eq('user_id', uid)
-        .order('created_at', ascending: false);
-    return rows.map(Booking.fromMap).toList();
+    // Through the database function, so a slot's address only comes once the booking is accepted
+    final rows = await db.rpc('my_bookings') as List;
+    return rows.map((r) => Booking.fromMap(r as Map<String, dynamic>)).toList();
   }
 
   Future<List<SlotRequest>> slotRequests(String slotId) async {
