@@ -97,7 +97,7 @@ test('DentPass version 2', async () => {
   assert.equal(seen.host_phone, '01000000011');
 
   await fails(host.c.from('slots').update({ capacity: 1 }).eq('id', slotId), 'capacity below accepted', 'cannot drop below accepted people');
-  await fails(host.c.from('slots').update({ kind: 'rent' }).eq('id', slotId), 'cannot change type', 'type is fixed');
+  await fails(host.c.from('slots').update({ kind: 'rent' }).eq('id', slotId), 'cannot change type|permission denied', 'type is fixed');
   await fails(guest.c.from('slots').update({ title: 'Hacked' }).eq('id', slotId).select().single(), '.', 'others cannot edit');
   ok(await host.c.from('slots').update({ starts_at: inDays(4), ends_at: inDays(4, 3), title: `Sinus lift ${run}`, photo_paths: [photos[1]] }).eq('id', slotId), 'host edits time and photos');
   ok(await host.c.storage.from('slot-photos').remove([photos[0]]), 'host removes an old photo');

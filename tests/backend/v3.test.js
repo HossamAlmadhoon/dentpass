@@ -124,7 +124,7 @@ test('DentPass version 3', async () => {
   assert.equal(after.support_whatsapp, '01000000000');
 
   // ---- Phone subscriptions
-  const endpoint = `https://push.example.com/${run}`;
+  const endpoint = `https://fcm.googleapis.com/fcm/send/${run}`;
   ok(await guest.c.rpc('save_push_subscription', { p_endpoint: endpoint, p_p256dh: 'key', p_auth: 'auth', p_lang: 'ar' }), 'save a device');
   await fails(guest.c.rpc('save_push_subscription', { p_endpoint: 'http://bad', p_p256dh: 'k', p_auth: 'a', p_lang: 'ar' }), 'bad endpoint', 'only https endpoints');
   assert.equal(ok(await guest.c.from('push_subscriptions').select('id'), 'my devices').length, 1);
