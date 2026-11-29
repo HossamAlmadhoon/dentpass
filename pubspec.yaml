@@ -30,3 +30,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  # The app's typeface, bundled (Arabic + Latin only) so it doesn't wait on Google Fonts. Licence: google_fonts/OFL.txt
+  assets:
+    - google_fonts/

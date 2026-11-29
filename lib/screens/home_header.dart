@@ -33,23 +33,6 @@ class HomeHeader extends StatefulWidget {
 
 class _HomeHeaderState extends State<HomeHeader> {
   late Future<HomeSummary> _home = repo.home();
-  late Future<Booking?> _toRate = _findToRate();
-
-  /// A finished booking from the last two weeks that hasn't been rated yet.
-  Future<Booking?> _findToRate() async {
-    try {
-      final results = await Future.wait([repo.myBookings(), repo.myRatedBookingIds()]);
-      final rated = results[1] as Set<String>;
-      final since = DateTime.now().subtract(const Duration(days: 14));
-      for (final b in results[0] as List<Booking>) {
-        final s = b.slot;
-        if (s != null && b.status == BookingStatus.accepted && s.hasEnded && s.endsAt.isAfter(since) && !rated.contains(b.id)) {
-          return b;
-        }
-      }
-    } catch (_) {}
-    return null;
-  }
   Timer? _tick;
 
   @override
@@ -66,7 +49,6 @@ class _HomeHeaderState extends State<HomeHeader> {
     super.didUpdateWidget(old);
     if (old.refreshKey != widget.refreshKey) {
       _home = repo.home();
-      _toRate = _findToRate();
     }
   }
 
@@ -129,19 +111,20 @@ class _HomeHeaderState extends State<HomeHeader> {
           ]);
         },
       ),
-      FutureBuilder<Booking?>(
-        future: _toRate,
+      // Comes with the Home summary: no extra request
+      FutureBuilder<HomeSummary>(
+        future: _home,
         builder: (context, snap) {
-          final b = snap.data;
-          if (b == null) return const SizedBox.shrink();
+          final r = snap.data?.toRate;
+          if (r == null) return const SizedBox.shrink();
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: _RateCard(
-              booking: b,
+              title: r.title,
               onRate: (stars) async {
                 final t = AppLocalizations.of(context);
-                if (await showReviewSheet(context, bookingId: b.id, title: t.rateHost, stars: stars) && mounted) {
-                  setState(() => _toRate = _findToRate());
+                if (await showReviewSheet(context, bookingId: r.bookingId, title: t.rateHost, stars: stars) && mounted) {
+                  setState(() => _home = repo.home());
                 }
               },
             ),
@@ -368,21 +351,20 @@ class _NotificationsPromptState extends State<_NotificationsPrompt> {
 
 /// "How was it?" with five stars to tap, after a slot you attended.
 class _RateCard extends StatelessWidget {
-  const _RateCard({required this.booking, required this.onRate});
-  final Booking booking;
+  const _RateCard({required this.title, required this.onRate});
+  final String title;
   final ValueChanged<int> onRate;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final s = booking.slot!;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(t.howWasIt, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 2),
-        Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.body)),
+        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.body)),
         const SizedBox(height: 4),
         Row(children: [
           for (var i = 1; i <= 5; i++)

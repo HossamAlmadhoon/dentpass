@@ -61,6 +61,54 @@ jobs:
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
 
+      # Gives the app code a name that changes with its content, so phones can keep it
+      # until the next release, and marks the service worker with this release.
+      - name: Fingerprint the app code
+        run: |
+          cd build/web
+          grep -q 'main.dart.js' flutter_bootstrap.js || { echo "flutter_bootstrap.js no longer names main.dart.js"; exit 1; }
+          hash=$(sha256sum main.dart.js | cut -c1-16)
+          mv main.dart.js "main.dart.$hash.js"
+          [ -f main.dart.js.map ] && mv main.dart.js.map "main.dart.$hash.js.map"
+          sed -i "s/main\.dart\.js/main.dart.$hash.js/g" flutter_bootstrap.js
+          sed -i "s/__BUILD__/${GITHUB_SHA::12}/" push-sw.js
+          grep -q "main.dart.$hash.js" flutter_bootstrap.js
+          ! grep -q "__BUILD__" push-sw.js
+          echo "App code: main.dart.$hash.js ($(( $(stat -c%s main.dart.$hash.js) / 1024 )) KB)"
+
+      # Opens the built app in a real browser and waits for its first screen
+      - name: Check the app starts
+        run: |
+          mkdir -p /tmp/site && cp -r build/web "/tmp/site/${{ github.event.repository.name }}"
+          (cd /tmp/site && python3 -m http.server 8080 >/dev/null 2>&1 &)
+          cd /tmp && npm init -y >/dev/null && npm i puppeteer-core@23 >/dev/null 2>&1
+          cat > /tmp/start.cjs <<'JS'
+          const puppeteer = require('puppeteer-core');
+          (async () => {
+            const browser = await puppeteer.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] });
+            const page = await browser.newPage();
+            const errors = [];
+            page.on('pageerror', (e) => errors.push(String(e)));
+            await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true });
+            await page.evaluateOnNewDocument(() => {
+              window.__firstFrame = false;
+              window.addEventListener('flutter-first-frame', () => { window.__firstFrame = true; });
+            });
+            const t0 = Date.now();
+            await page.goto(process.argv[2], { waitUntil: 'load' });
+            await page.waitForFunction('window.__firstFrame === true', { timeout: 60000 });
+            console.log('First screen after', Date.now() - t0, 'ms (local server)');
+            await new Promise((r) => setTimeout(r, 1500));
+            const splashGone = await page.evaluate(() => !document.getElementById('splash'));
+            const sw = await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()));
+            console.log('Splash removed:', splashGone, '| service worker:', sw);
+            if (errors.length) console.log('Page errors:', errors.join('\n'));
+            await browser.close();
+            if (!splashGone || errors.length) process.exit(1);
+          })().catch((e) => { console.error(e); process.exit(1); });
+          JS
+          CHROME=$(which google-chrome || which chromium || which chromium-browser) node /tmp/start.cjs "http://localhost:8080/${{ github.event.repository.name }}/"
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web

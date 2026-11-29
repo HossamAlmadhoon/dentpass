@@ -1,0 +1,46 @@
+# Measures how fast the live app opens on a phone-like connection. Run it from the Actions tab.
+name: Speed check
+on:
+  push:
+    branches: [diag]
+  workflow_dispatch:
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: First open and second open on slow 4G
+        run: |
+          cd /tmp && npm init -y >/dev/null && npm i puppeteer-core@23 >/dev/null 2>&1
+          cat > /tmp/speed.cjs <<'JS'
+          const puppeteer = require('puppeteer-core');
+          const url = 'https://hossamalmadhoon.github.io/dentpass/';
+          (async () => {
+            const browser = await puppeteer.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] });
+            const page = await browser.newPage();
+            await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true });
+            const cdp = await page.createCDPSession();
+            await cdp.send('Network.enable');
+            // Slow 4G, like a weak mobile signal: 1.6 Mbps down, 150 ms latency
+            await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 });
+            await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+            let bytes = 0;
+            cdp.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
+            await page.evaluateOnNewDocument(() => {
+              window.__t = {};
+              new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (e.name === 'first-contentful-paint') window.__t.paint = e.startTime; })).observe({ type: 'paint', buffered: true });
+              window.addEventListener('flutter-first-frame', () => { window.__t.app = performance.now(); });
+            });
+            for (const visit of ['First open', 'Second open', 'Third open']) {
+              bytes = 0;
+              await page.goto(url, { waitUntil: 'load', timeout: 120000 });
+              await page.waitForFunction('window.__t && window.__t.app', { timeout: 120000 });
+              await new Promise((r) => setTimeout(r, 2500));
+              const t = await page.evaluate(() => window.__t);
+              console.log(`${visit}: something on screen ${Math.round(t.paint || 0)} ms | app ready ${Math.round(t.app)} ms | downloaded ${Math.round(bytes / 1024)} KB`);
+            }
+            await browser.close();
+          })().catch((e) => { console.error(e); process.exit(1); });
+          JS
+          for i in 1 2; do CHROME=$(which google-chrome || which chromium) node /tmp/speed.cjs; done

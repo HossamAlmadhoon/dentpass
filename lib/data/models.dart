@@ -499,9 +499,12 @@ class AdminOverview {
 
 /// What the home screen shows: my next slot, requests waiting, what I host next.
 class HomeSummary {
-  HomeSummary({required this.next, required this.waiting, required this.hostingNext});
+  HomeSummary({required this.next, required this.waiting, required this.hostingNext, this.toRate});
 
   final NextSlot? next;
+
+  /// A finished booking from the last two weeks, not rated yet.
+  final ({String bookingId, String slotId, String title})? toRate;
   final int waiting;
   final HostingNext? hostingNext;
 
@@ -510,6 +513,13 @@ class HomeSummary {
         waiting: _int(m['waiting']),
         hostingNext: m['hosting_next'] is Map
             ? HostingNext.fromMap(Map<String, dynamic>.from(m['hosting_next'] as Map))
+            : null,
+        toRate: m['to_rate'] is Map
+            ? (
+                bookingId: (m['to_rate'] as Map)['booking_id'] as String,
+                slotId: (m['to_rate'] as Map)['slot_id'] as String,
+                title: ((m['to_rate'] as Map)['title'] as String?) ?? '',
+              )
             : null,
       );
 }

@@ -125,7 +125,7 @@ class _PostSlotScreenState extends State<PostSlotScreen> {
   }
 
   Future<void> _addPhoto() async {
-    final files = await ImagePicker().pickMultiImage(imageQuality: 80, maxWidth: 1600, limit: _maxPhotos - _photos.length);
+    final files = await ImagePicker().pickMultiImage(imageQuality: 75, maxWidth: 1280, limit: _maxPhotos - _photos.length);
     if (files.isEmpty) return;
     setState(() => _photos.addAll(files.take(_maxPhotos - _photos.length).map(_Photo.picked)));
   }

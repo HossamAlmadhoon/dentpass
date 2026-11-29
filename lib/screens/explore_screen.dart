@@ -73,9 +73,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void initState() {
     super.initState();
     _fetch();
-    repo.memberCounts().then((c) {
-      if (mounted) setState(() => _counts = c);
-    }).catchError((_) {});
   }
 
   @override
@@ -482,6 +479,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   selected: {_hostsMode},
                   onSelectionChanged: (v) {
                     _hostsMode = v.first;
+                    // The member count is only needed here, so it loads the first time Hosts opens
+                    if (_hostsMode && _counts == null) {
+                      repo.memberCounts().then((c) {
+                        if (mounted) setState(() => _counts = c);
+                      }).catchError((_) {});
+                    }
                     _load();
                   },
                 ),

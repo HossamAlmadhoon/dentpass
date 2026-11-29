@@ -84,12 +84,14 @@ class _HomeShellState extends State<HomeShell> {
     // Only dentists post, so nurses and students get three tabs
     final canPost = widget.profile.role == MemberRole.dentist;
     final visible = canPost ? const [0, 1, 2, 3] : const [0, 2, 3];
-    final body = switch (_tab) {
-      0 => ExploreScreen(
-          profile: widget.profile,
-          onPostSlot: canPost ? () => _go(1) : null,
-          onProfileChanged: widget.onProfileChanged,
-        ),
+    // Explore stays in memory, so coming back to it is instant; the other tabs load fresh each time
+    final explore = ExploreScreen(
+      profile: widget.profile,
+      onPostSlot: canPost ? () => _go(1) : null,
+      onProfileChanged: widget.onProfileChanged,
+    );
+    final other = switch (_tab) {
+      0 => const SizedBox.shrink(),
       1 => widget.profile.isVerified
           ? PostSlotScreen(key: ValueKey(_postKey), onPosted: _posted)
           : GetVerifiedScreen(profile: widget.profile, onChanged: widget.onProfileChanged),
@@ -98,7 +100,7 @@ class _HomeShellState extends State<HomeShell> {
     };
 
     return Scaffold(
-      body: body,
+      body: IndexedStack(index: _tab == 0 ? 0 : 1, children: [explore, other]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: visible.contains(_tab) ? visible.indexOf(_tab) : 0,
         onDestinationSelected: (i) => _go(visible[i]),
