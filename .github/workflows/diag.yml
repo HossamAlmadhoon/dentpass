@@ -43,6 +43,12 @@ jobs:
               const t = await page.evaluate(() => window.__t);
               console.log(`${visit}: something on screen ${Math.round(t.paint || 0)} ms | app ready ${Math.round(t.app)} ms | downloaded ${Math.round(bytes / 1024)} KB`);
             }
+            const logs = [];
+            page.on('console', (m) => logs.push('console: ' + m.text().slice(0, 200)));
+            page.on('pageerror', (e) => logs.push('error: ' + String(e).slice(0, 200)));
+            page.on('requestfailed', (r) => logs.push('failed: ' + r.url().slice(0, 120) + ' ' + (r.failure() || {}).errorText));
+            const cached = await page.evaluate(async () => { const out = []; for (const k of await caches.keys()) { const c = await caches.open(k); out.push(k + ': ' + (await c.keys()).map((r) => r.url.replace(location.origin, '')).join(', ')); } return out.join('\n'); });
+            console.log('Saved on the phone:\n' + cached);
             // No signal at all: does the app still open from what the phone kept?
             await cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
             try {
@@ -52,6 +58,7 @@ jobs:
               console.log(`No signal: app opens in ${Math.round(t.app)} ms`);
             } catch (e) {
               console.log('No signal: app does not open');
+              console.log(logs.slice(0, 30).join('\n'));
             }
             await browser.close();
           })().catch((e) => { console.error(e); process.exit(1); });
