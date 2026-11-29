@@ -885,7 +885,7 @@ begin
   if p_mode = 'held' and coalesce((select value from private.config where key = 'payments_ready'), '') <> 'yes' then
     raise exception 'payments not set up';
   end if;
-  update public.app_settings set payments_mode = p_mode;
+  update public.app_settings set payments_mode = p_mode where id;
 end;
 $$;
 
