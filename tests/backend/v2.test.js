@@ -101,7 +101,7 @@ test('DentPass version 2', async () => {
   await fails(guest.c.from('slots').update({ title: 'Hacked' }).eq('id', slotId).select().single(), '.', 'others cannot edit');
   ok(await host.c.from('slots').update({ starts_at: inDays(4), ends_at: inDays(4, 3), title: `Sinus lift ${run}`, photo_paths: [photos[1]] }).eq('id', slotId), 'host edits time and photos');
   ok(await host.c.storage.from('slot-photos').remove([photos[0]]), 'host removes an old photo');
-  const updates = ok(await guest.c.from('notifications').select('type, slot_title').eq('user_id', guest.id).eq('type', 'slot_updated'), 'guest told about the change');
+  const updates = ok(await guest.c.from('notifications').select('type, slot_title').eq('user_id', guest.id).eq('type', 'slot_changed_confirm'), 'accepted guest asked to confirm the change');
   assert.equal(updates.length, 1);
   assert.equal(updates[0].slot_title, `Sinus lift ${run}`);
 
