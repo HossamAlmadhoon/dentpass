@@ -22,6 +22,15 @@ String errorText(BuildContext context, Object e) {
   };
   final msg = raw.toLowerCase();
   if (msg.contains('slot full')) return t.errSlotFull;
+  if (msg.contains('use cancel')) return t.errUseCancel;
+  if (msg.contains('reason needed')) return t.cancelReasonNeeded;
+  if (msg.contains('slot cancelled')) return t.errSlotCancelled;
+  if (msg.contains('too close to start')) return t.errTooClose;
+  if (msg.contains('locked after acceptance')) return t.errLocked;
+  if (msg.contains('only one change')) return t.errOneChange;
+  if (msg.contains('booking paused')) return t.errBookingPaused;
+  if (msg.contains('posting paused')) return t.errPostingPaused;
+  if (msg.contains('cannot confirm')) return t.errCannotConfirm;
   if (msg.contains('already booked')) return t.errAlreadyBooked;
   if (msg.contains('slot closed')) return t.errSlotClosed;
   if (msg.contains('role mismatch')) return t.errRoleMismatch;
@@ -119,8 +128,11 @@ class EmptyView extends StatelessWidget {
 }
 
 class StatusChip extends StatelessWidget {
-  const StatusChip({super.key, required this.status, this.forHost = false});
+  const StatusChip({super.key, required this.status, this.forHost = false, this.cancelledBy});
   final BookingStatus status;
+
+  /// For cancelled bookings: who cancelled (guest, host or system).
+  final String? cancelledBy;
 
   /// The host sees "New" for requests waiting on them, not "Waiting for the host".
   final bool forHost;
@@ -137,7 +149,14 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Text(forHost && status == BookingStatus.pending ? t.newRequest : statusName(t, status),
+      child: Text(
+          forHost && status == BookingStatus.pending
+              ? t.newRequest
+              : status == BookingStatus.cancelled && cancelledBy == 'host'
+                  ? t.statusCancelledByHost
+                  : status == BookingStatus.cancelled && cancelledBy == 'system'
+                      ? t.statusReleased
+                      : statusName(t, status),
           style: TextStyle(color: fg, fontSize: 13, fontWeight: FontWeight.w700)),
     );
   }
@@ -601,5 +620,38 @@ class NameWithMark extends StatelessWidget {
       Flexible(child: Text(name, style: style, overflow: TextOverflow.ellipsis)),
       if (verified) ...[const SizedBox(width: 5), VerifiedMark(size: markSize)],
     ]);
+  }
+}
+
+/// "Cancelled by the host" with the reason, on the slot page and the host's manage page.
+class CancelledBanner extends StatelessWidget {
+  const CancelledBanner({super.key, required this.slot, this.byYou = false});
+  final Slot slot;
+  final bool byYou;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final reason = switch (slot.cancelReason) {
+      'patient' => t.reasonPatient,
+      'emergency' => t.reasonEmergency,
+      _ => t.reasonOther,
+    };
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.dangerTint, borderRadius: BorderRadius.circular(14)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.event_busy_outlined, color: AppColors.danger),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(byYou ? t.youCancelledSlot : t.hostCancelledSlot,
+                style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(slot.cancelNote.isEmpty ? reason : '$reason: ${slot.cancelNote}', style: const TextStyle(height: 1.4)),
+          ]),
+        ),
+      ]),
+    );
   }
 }

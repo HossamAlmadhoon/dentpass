@@ -118,10 +118,15 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
     );
   }
 
-  Future<void> _cancel(Booking b, SlotKind kind) async {
+  Future<void> _cancel(Booking b, Slot slot) async {
     final t = AppLocalizations.of(context);
-    final label = kind == SlotKind.cover ? t.cancelOffer : t.cancelBooking;
-    if (!await confirmAction(context, title: label, action: label)) return;
+    final label = slot.kind == SlotKind.cover ? t.cancelOffer : t.cancelBooking;
+    // Same rule as the database: accepted, under 24 hours to go, and the host didn't change anything
+    final late = b.status == BookingStatus.accepted && !b.confirmNeeded &&
+        slot.startsAt.difference(DateTime.now()) < const Duration(hours: 24);
+    if (!await confirmAction(context, title: label, body: late ? t.lateCancelWarningGuest : null, action: label, danger: late)) {
+      return;
+    }
     setState(() => _busy = true);
     try {
       await repo.cancelBooking(b.id);
@@ -168,6 +173,18 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               children: [
+                if (slot.isCancelled) ...[
+                  CancelledBanner(slot: slot, byYou: isHost),
+                  const SizedBox(height: 12),
+                ],
+                if (booking != null && booking.confirmNeeded && booking.status == BookingStatus.accepted) ...[
+                  _ConfirmChange(booking: booking, slot: slot, onDone: _reload, onCancel: () => _cancel(booking, slot)),
+                  const SizedBox(height: 12),
+                ],
+                if (booking != null && booking.refundDue) ...[
+                  _RefundDue(booking: booking, onDone: _reload),
+                  const SizedBox(height: 12),
+                ],
                 if (slot.photoPaths.isNotEmpty) ...[
                   PhotoGallery(urls: [for (final p in slot.photoPaths) repo.photoUrl(p)], tint: ks.tint),
                   const SizedBox(height: 12),
@@ -216,6 +233,9 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                                   ])
                                 else
                                   Text(t.noRatingsYet, style: const TextStyle(fontSize: 13, color: AppColors.body)),
+                                if (slot.hostLateCancels > 0)
+                                  Text(t.hostLateCancelsLine(slot.hostLateCancels),
+                                      style: const TextStyle(fontSize: 12.5, color: AppColors.amber, fontWeight: FontWeight.w600)),
                               ]),
                             ),
                             const Icon(Icons.chevron_right, color: AppColors.muted),
@@ -361,7 +381,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
         if (!slot.hasStarted) ...[
           const SizedBox(height: 10),
           OutlinedButton(
-            onPressed: _busy ? null : () => _cancel(booking, slot.kind),
+            onPressed: _busy ? null : () => _cancel(booking, slot),
             child: Text(slot.kind == SlotKind.cover ? t.cancelOffer : t.cancelBooking),
           ),
         ],
@@ -483,6 +503,95 @@ class _PayBoxState extends State<_PayBox> {
             label: Text(t.markPaid),
           ),
         ],
+      ]),
+    );
+  }
+}
+
+/// The host moved the date, time or place: still coming, or cancel for free.
+class _ConfirmChange extends StatefulWidget {
+  const _ConfirmChange({required this.booking, required this.slot, required this.onDone, required this.onCancel});
+  final Booking booking;
+  final Slot slot;
+  final VoidCallback onDone;
+  final VoidCallback onCancel;
+
+  @override
+  State<_ConfirmChange> createState() => _ConfirmChangeState();
+}
+
+class _ConfirmChangeState extends State<_ConfirmChange> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: AppColors.amberTint, borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(t.changedTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        Text(t.changedBody(whenText(context, widget.slot.startsAt, widget.slot.endsAt)),
+            style: const TextStyle(height: 1.45)),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: FilledButton(
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      setState(() => _busy = true);
+                      try {
+                        await repo.confirmBooking(widget.booking.id);
+                        widget.onDone();
+                      } catch (e) {
+                        if (context.mounted) showMessage(context, errorText(context, e));
+                      } finally {
+                        if (mounted) setState(() => _busy = false);
+                      }
+                    },
+              child: Text(t.stillComing),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: OutlinedButton(onPressed: _busy ? null : widget.onCancel, child: Text(t.cancelFree))),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// The host cancelled after you paid: they owe you a refund until you say it arrived.
+class _RefundDue extends StatelessWidget {
+  const _RefundDue({required this.booking, required this.onDone});
+  final Booking booking;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: AppColors.dangerTint, borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(t.refundOwedYou(priceText(context, booking.priceEgp)),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.danger)),
+        const SizedBox(height: 4),
+        Text(t.refundBody, style: const TextStyle(height: 1.45)),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: () async {
+            if (!await confirmAction(context, title: t.refundReceivedQuestion, action: t.refundReceived)) return;
+            try {
+              await repo.confirmRefund(booking.id);
+              onDone();
+            } catch (e) {
+              if (context.mounted) showMessage(context, errorText(context, e));
+            }
+          },
+          child: Text(t.refundReceived),
+        ),
       ]),
     );
   }

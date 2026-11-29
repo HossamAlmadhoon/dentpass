@@ -88,6 +88,25 @@ class _ManageSlotScreenState extends State<ManageSlotScreen> {
     );
   }
 
+  bool _hasActive(List<SlotRequest> rs) =>
+      rs.any((r) => r.status == BookingStatus.pending || r.status == BookingStatus.accepted);
+
+  Future<void> _cancelSlot(Slot slot, List<SlotRequest> requests) async {
+    final t = AppLocalizations.of(context);
+    final accepted = requests.where((r) => r.status == BookingStatus.accepted).length;
+    final late = accepted > 0 && slot.startsAt.difference(DateTime.now()) < const Duration(hours: 24);
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _CancelSlotSheet(slot: slot, people: requests.where((r) => r.status == BookingStatus.pending || r.status == BookingStatus.accepted).length, late: late),
+    );
+    if (done == true && mounted) {
+      showMessage(context, t.slotCancelledDone);
+      _reload();
+    }
+  }
+
   Future<void> _delete(Slot slot) async {
     final t = AppLocalizations.of(context);
     if (!await confirmAction(context, title: t.deleteSlot, body: t.deleteSlotConfirm, action: t.delete, danger: true)) {
@@ -120,11 +139,12 @@ class _ManageSlotScreenState extends State<ManageSlotScreen> {
                   onSelected: (v) => switch (v) {
                     'edit' => _edit(slot),
                     'copy' => _duplicate(slot),
+                    'cancel' => _cancelSlot(slot, snap.data!.$2),
                     _ => _delete(slot),
                   },
                   itemBuilder: (_) => [
                     // After it starts the details are fixed; a slot that took place stays on record
-                    if (!slot.hasStarted)
+                    if (!slot.hasStarted && !slot.isCancelled)
                     PopupMenuItem(
                       value: 'edit',
                       child: ListTile(leading: const Icon(Icons.edit_outlined), title: Text(t.editSlot)),
@@ -133,7 +153,18 @@ class _ManageSlotScreenState extends State<ManageSlotScreen> {
                       value: 'copy',
                       child: ListTile(leading: const Icon(Icons.copy_all_outlined), title: Text(t.duplicate)),
                     ),
-                    if (!slot.hasStarted) ...[
+                    // Once anyone has asked, the slot is cancelled (with a reason), not deleted
+                    if (!slot.hasStarted && !slot.isCancelled && _hasActive(snap.data!.$2)) ...[
+                      const PopupMenuDivider(),
+                      PopupMenuItem(
+                        value: 'cancel',
+                        child: ListTile(
+                          leading: const Icon(Icons.event_busy_outlined, color: AppColors.danger),
+                          title: Text(t.cancelSlot, style: const TextStyle(color: AppColors.danger)),
+                        ),
+                      ),
+                    ],
+                    if (!slot.hasStarted && !_hasActive(snap.data!.$2)) ...[
                     const PopupMenuDivider(),
                     PopupMenuItem(
                       value: 'delete',
@@ -174,15 +205,19 @@ class _ManageSlotScreenState extends State<ManageSlotScreen> {
                       ],
                     ]),
                   ),
+                  if (slot.isCancelled) ...[
+                    const SizedBox(height: 10),
+                    CancelledBanner(slot: slot, byYou: true),
+                  ],
                   const SizedBox(height: 8),
-                  if (!slot.hasEnded)
+                  if (!slot.hasEnded && !slot.isCancelled)
                     SwitchListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                       title: Text(t.takingRequests, style: const TextStyle(fontWeight: FontWeight.w700)),
                       value: slot.isOpen,
                       onChanged: _setOpen,
                     ),
-                  if (slot.isOpen && !slot.hasEnded) ...[
+                  if (slot.isOpen && !slot.hasEnded && !slot.isCancelled) ...[
                     OutlinedButton.icon(
                       onPressed: () => shareSlot(context, slot),
                       icon: const Icon(Icons.share_outlined),
@@ -268,7 +303,7 @@ class _RequestTile extends StatelessWidget {
                 ]),
               ]),
             ),
-            StatusChip(status: r.status, forHost: true),
+            StatusChip(status: r.status, forHost: true, cancelledBy: r.cancelledBy),
           ]),
         ),
         if (r.offerEgp != null) ...[
@@ -295,6 +330,20 @@ class _RequestTile extends StatelessWidget {
             ),
           ]),
         ],
+        for (final (show, icon, text, color) in [
+          (r.confirmNeeded, Icons.help_outline, t.waitingForConfirm, AppColors.amber),
+          (r.refundDue, Icons.currency_exchange, t.refundOwedTo(priceText(context, r.priceEgp)), AppColors.danger),
+          (r.refundedAt != null, Icons.check_circle_outline, t.refundConfirmedLine, AppColors.nile),
+          (r.lateCancels > 0, Icons.history_toggle_off, t.lateCancelsLine(r.lateCancels), AppColors.amber),
+        ])
+          if (show) ...[
+            const SizedBox(height: 8),
+            Row(children: [
+              Icon(icon, size: 18, color: color),
+              const SizedBox(width: 6),
+              Expanded(child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700))),
+            ]),
+          ],
         if (r.message.isNotEmpty) ...[
           const SizedBox(height: 10),
           Text(r.message, style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.body)),
@@ -342,6 +391,100 @@ class _RequestTile extends StatelessWidget {
                 ),
         ],
       ]),
+    );
+  }
+}
+
+/// Why the host is cancelling (required), with a warning when it counts as late.
+class _CancelSlotSheet extends StatefulWidget {
+  const _CancelSlotSheet({required this.slot, required this.people, required this.late});
+  final Slot slot;
+  final int people;
+  final bool late;
+
+  @override
+  State<_CancelSlotSheet> createState() => _CancelSlotSheetState();
+}
+
+class _CancelSlotSheetState extends State<_CancelSlotSheet> {
+  String? _reason;
+  final _note = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final t = AppLocalizations.of(context);
+    if (_reason == null || (_reason == 'other' && _note.text.trim().length < 3)) {
+      setState(() => _error = t.cancelReasonNeeded);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await repo.cancelSlot(widget.slot.id, _reason!, _note.text.trim());
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() => _error = errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final reasons = {'patient': t.reasonPatient, 'emergency': t.reasonEmergency, 'other': t.reasonOther};
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(t.cancelSlot, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text(t.cancelSlotBody(widget.people), style: const TextStyle(color: AppColors.body, height: 1.45)),
+          if (widget.late) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.dangerTint, borderRadius: BorderRadius.circular(12)),
+              child: Text(t.lateCancelWarningHost, style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600, height: 1.45)),
+            ),
+          ],
+          const SizedBox(height: 12),
+          SectionTitle(t.cancelReason),
+          RadioGroup<String>(
+            groupValue: _reason,
+            onChanged: (v) => setState(() {
+              _reason = v;
+              _error = null;
+            }),
+            child: Column(children: [
+              for (final e in reasons.entries)
+                RadioListTile<String>(contentPadding: EdgeInsets.zero, value: e.key, title: Text(e.value)),
+            ]),
+          ),
+          TextField(
+            controller: _note,
+            maxLength: 300,
+            maxLines: 2,
+            decoration: InputDecoration(labelText: _reason == 'other' ? t.cancelNoteRequired : t.cancelNoteOptional),
+          ),
+          if (_error != null) Text(_error!, style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 12),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: _busy ? null : _send,
+            child: Text(t.cancelSlotConfirm),
+          ),
+        ]),
+      ),
     );
   }
 }

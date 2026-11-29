@@ -269,6 +269,26 @@ class Repo {
     return rows.isEmpty ? null : Slot.fromMap(rows.first as Map<String, dynamic>);
   }
 
+  /// Host cancels a slot people asked for. [reason]: patient, emergency or other (then [note] is needed).
+  Future<void> cancelSlot(String slotId, String reason, String note) async {
+    await db.rpc('cancel_slot', params: {'p_slot': slotId, 'p_reason': reason, 'p_note': note});
+  }
+
+  /// "Still coming" after the host changed the date, time or place.
+  Future<void> confirmBooking(String bookingId) async {
+    await db.rpc('confirm_booking', params: {'p_booking': bookingId});
+  }
+
+  /// The guest says the host's refund arrived.
+  Future<void> confirmRefund(String bookingId) async {
+    await db.rpc('confirm_refund', params: {'p_booking': bookingId});
+  }
+
+  /// Admin: lifts a pause caused by late cancellations.
+  Future<void> adminClearStrikes(String userId) async {
+    await db.rpc('admin_clear_strikes', params: {'p_user': userId});
+  }
+
   /// "I've paid": tells the host the money was sent.
   Future<void> markPaid(String bookingId) async {
     await db.rpc('mark_paid', params: {'p_booking': bookingId});

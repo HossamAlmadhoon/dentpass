@@ -46,7 +46,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         'report_received' => t.nReport,
         'booking_paid' => t.nPaid(n.slotTitle),
         'booking_expired' => t.nExpired(n.slotTitle),
-        _ => n.type,
+        'slot_cancelled_by_host' => t.nSlotCancelledByHost(n.slotTitle),
+        'slot_changed_confirm' => t.nChangedConfirm(n.slotTitle),
+        'booking_released' => t.nReleased(n.slotTitle),
+        'refund_confirmed' => t.nRefundConfirmed(n.slotTitle),
+        'strike_host' => t.nStrikeHost,
+        'paused_host' => t.nPausedHost,
+        'strike_guest' => t.nStrikeGuest,
+        'paused_guest' => t.nPausedGuest,
+        'member_strike' => t.nMemberStrike,
+        'pause_lifted' => t.nPauseLifted,
+        _ => t.nGeneric,
       };
 
   /// Each kind of news has its own picture and colour, so the list can be read at a glance.
@@ -55,9 +65,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           (Icons.check_circle_outline, AppColors.nile, AppColors.nileTint),
         'booking_paid' => (Icons.payments_outlined, AppColors.nile, AppColors.nileTint),
         'booking_requested' => (Icons.inbox_outlined, AppColors.amber, AppColors.amberTint),
-        'booking_declined' || 'booking_cancelled' || 'slot_cancelled' || 'verification_rejected' || 'account_suspended' =>
+        'booking_declined' || 'booking_cancelled' || 'slot_cancelled' || 'slot_cancelled_by_host' || 'booking_released' || 'verification_rejected' || 'account_suspended' =>
           (Icons.cancel_outlined, AppColors.danger, AppColors.dangerTint),
         'booking_expired' => (Icons.timer_off_outlined, AppColors.body, AppColors.track),
+        'slot_changed_confirm' => (Icons.event_repeat_outlined, AppColors.amber, AppColors.amberTint),
+        'refund_confirmed' || 'pause_lifted' => (Icons.check_circle_outline, AppColors.nile, AppColors.nileTint),
+        'strike_host' || 'strike_guest' || 'member_strike' => (Icons.warning_amber_rounded, AppColors.amber, AppColors.amberTint),
+        'paused_host' || 'paused_guest' => (Icons.pause_circle_outline, AppColors.danger, AppColors.dangerTint),
         'reminder' || 'host_reminder' => (Icons.alarm_rounded, AppColors.blue, AppColors.blueTint),
         'slot_updated' => (Icons.edit_calendar_outlined, AppColors.blue, AppColors.blueTint),
         'review_received' => (Icons.star_rounded, Stars.gold, AppColors.amberTint),
@@ -78,7 +92,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       screen = const AdminScreen(initialTab: 4);
     } else if (slotId == null) {
       return;
-    } else if (n.type == 'booking_requested' || n.type == 'booking_cancelled' || n.type == 'host_reminder' || n.type == 'booking_paid') {
+    } else if (n.type == 'booking_requested' || n.type == 'booking_cancelled' || n.type == 'host_reminder' || n.type == 'booking_paid' || n.type == 'refund_confirmed') {
       screen = ManageSlotScreen(slotId: slotId, profile: widget.profile);
     } else {
       screen = SlotDetailScreen(slotId: slotId, profile: widget.profile);

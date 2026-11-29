@@ -246,6 +246,14 @@ class _PostSlotScreenState extends State<PostSlotScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
           children: [
+            if (_editing) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(12)),
+                child: Text(t.editRulesHint, style: const TextStyle(fontSize: 13.5, height: 1.45)),
+              ),
+              const SizedBox(height: 16),
+            ],
             if (!_editing && widget.template == null) ...[
               Text(t.postIntro, style: const TextStyle(fontSize: 15, color: AppColors.muted)),
               const SizedBox(height: 20),

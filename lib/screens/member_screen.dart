@@ -103,6 +103,21 @@ class _MemberScreenState extends State<MemberScreen> {
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     RatingSummary(rating: member.rating, count: member.reviews),
+                    if (member.hostCancelled > 0 || member.lateCancels > 0) ...[
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        const Icon(Icons.history_toggle_off, size: 16, color: AppColors.amber),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            member.hostCancelled > 0
+                                ? t.hostCancelledLine(member.hostCancelled, member.hosted)
+                                : t.lateCancelsLine(member.lateCancels),
+                            style: const TextStyle(fontSize: 13, color: AppColors.amber, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ]),
+                    ],
                     if (reviews.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       _StarBars(reviews: reviews),

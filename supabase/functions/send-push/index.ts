@@ -48,6 +48,16 @@ function message(type: string, title: string, lang: Lang): Text {
     verification_rejected: { title: 'دنت باس', body: 'لم نتمكن من توثيق بياناتك' },
     account_suspended: { title: 'دنت باس', body: 'تم إيقاف حسابك' },
     account_reinstated: { title: 'دنت باس', body: 'تم تفعيل حسابك مرة أخرى' },
+    slot_cancelled_by_host: { title: 'إلغاء موعد', body: `ألغى المضيف ${q(title)}. لو دفعت، سيعيد لك المبلغ` },
+    slot_changed_confirm: { title: 'تغيّر الموعد', body: `تغيّر موعد أو مكان ${q(title)}. أكّد حضورك أو ألغِ مجانًا` },
+    booking_released: { title: 'تم إلغاء حجزك', body: `لم تؤكد الموعد الجديد لـ ${q(title)}، فأُلغي حجزك` },
+    refund_confirmed: { title: 'تم استلام المبلغ', body: `أكّد الحاجز استلام المبلغ المسترد لـ ${q(title)}` },
+    strike_host: { title: 'دنت باس', body: 'سُجّل عليك إلغاء متأخر. إلغاءان آخر ٩٠ يومًا يوقفان النشر' },
+    paused_host: { title: 'دنت باس', body: 'تم إيقاف النشر مؤقتًا بسبب الإلغاءات المتأخرة' },
+    strike_guest: { title: 'دنت باس', body: 'سُجّل عليك إلغاء متأخر. ٣ إلغاءات آخر ٩٠ يومًا توقف الحجز' },
+    paused_guest: { title: 'دنت باس', body: 'تم إيقاف الحجز مؤقتًا بسبب الإلغاءات المتأخرة' },
+    member_strike: { title: 'دنت باس', body: 'عضو سُجّل عليه إلغاء متأخر' },
+    pause_lifted: { title: 'دنت باس', body: 'تم رفع الإيقاف عن حسابك' },
   };
   const en: Record<string, Text> = {
     booking_requested: { title: 'New request', body: `New request on ${q(title)}` },
@@ -67,6 +77,16 @@ function message(type: string, title: string, lang: Lang): Text {
     verification_rejected: { title: 'DentPass', body: "We couldn't approve your details" },
     account_suspended: { title: 'DentPass', body: 'Your account was suspended' },
     account_reinstated: { title: 'DentPass', body: 'Your account is active again' },
+    slot_cancelled_by_host: { title: 'Slot cancelled', body: `The host cancelled ${q(title)}. If you paid, they owe you a refund` },
+    slot_changed_confirm: { title: 'Time or place changed', body: `${q(title)} changed. Confirm you're still coming, or cancel for free` },
+    booking_released: { title: 'Booking cancelled', body: `You didn't confirm the new time for ${q(title)}, so your place was released` },
+    refund_confirmed: { title: 'Refund received', body: `Your guest confirmed the refund for ${q(title)}` },
+    strike_host: { title: 'DentPass', body: 'A late cancellation was recorded. 2 in 90 days pauses posting' },
+    paused_host: { title: 'DentPass', body: 'Posting is paused because of late cancellations' },
+    strike_guest: { title: 'DentPass', body: 'A late cancellation was recorded. 3 in 90 days pauses booking' },
+    paused_guest: { title: 'DentPass', body: 'Booking is paused because of late cancellations' },
+    member_strike: { title: 'DentPass', body: 'A member has a late cancellation' },
+    pause_lifted: { title: 'DentPass', body: 'Your pause was lifted' },
   };
   const table = lang === 'en' ? en : ar;
   return table[type] ?? { title: 'DentPass', body: title };

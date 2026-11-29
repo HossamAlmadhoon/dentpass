@@ -364,6 +364,22 @@ class _MembersState extends State<_Members> {
                                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                               const SizedBox(width: 10),
                             ],
+                            if (m.paused) ...[
+                              Text(t.pausedLabel, style: const TextStyle(fontSize: 12.5, color: AppColors.danger, fontWeight: FontWeight.w800)),
+                              TextButton(
+                                onPressed: () async {
+                                  if (!await confirmAction(context, title: t.liftPauseQuestion(p.fullName), action: t.liftPause)) return;
+                                  try {
+                                    await repo.adminClearStrikes(p.id);
+                                    _reload();
+                                  } catch (e) {
+                                    if (context.mounted) showMessage(context, errorText(context, e));
+                                  }
+                                },
+                                child: Text(t.liftPause),
+                              ),
+                            ] else if (m.strikes > 0)
+                              Text('${t.lateCancelsLine(m.strikes)}  ', style: const TextStyle(fontSize: 12.5, color: AppColors.amber, fontWeight: FontWeight.w700)),
                             if (m.reports > 0)
                               Text(t.reportsCount(m.reports),
                                   style: const TextStyle(fontSize: 12.5, color: AppColors.danger, fontWeight: FontWeight.w700)),

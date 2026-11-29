@@ -112,7 +112,24 @@ class Slot {
     this.hostInstapay,
     this.hostAvatar,
     this.openTo = const [MemberRole.dentist, MemberRole.assistant, MemberRole.student],
+    this.cancelledAt,
+    this.cancelReason,
+    this.cancelNote = '',
+    this.timeChanges = 0,
+    this.hostLateCancels = 0,
   });
+
+  /// Cancelled by the host, with a reason: patient, emergency or other (with a note).
+  final DateTime? cancelledAt;
+  final String? cancelReason;
+  final String cancelNote;
+  bool get isCancelled => cancelledAt != null;
+
+  /// Date, time or place changes after someone was accepted (at most one).
+  final int timeChanges;
+
+  /// The host's late cancellations in the last year.
+  final int hostLateCancels;
 
   final String id;
   final String hostId;
@@ -191,6 +208,11 @@ class Slot {
         negotiable: (m['negotiable'] as bool?) ?? false,
         hostInstapay: m['host_instapay'] as String?,
         hostAvatar: m['host_avatar'] as String?,
+        cancelledAt: m['cancelled_at'] == null ? null : _date(m['cancelled_at']),
+        cancelReason: m['cancel_reason'] as String?,
+        cancelNote: (m['cancel_note'] as String?) ?? '',
+        timeChanges: _int(m['time_changes']),
+        hostLateCancels: _int(m['host_late_cancels']),
         openTo: m['open_to'] is List
             ? [for (final r in m['open_to'] as List) _enum(MemberRole.values, r, MemberRole.dentist)]
             : const [MemberRole.dentist, MemberRole.assistant, MemberRole.student],
@@ -207,7 +229,21 @@ class Booking {
     required this.slot,
     this.offerEgp,
     this.paidAt,
+    this.cancelledBy,
+    this.confirmNeeded = false,
+    this.refundDue = false,
+    this.refundedAt,
   });
+
+  /// guest, host or system (released after an unconfirmed change).
+  final String? cancelledBy;
+
+  /// The host changed the date, time or place: the guest must confirm.
+  final bool confirmNeeded;
+
+  /// The host cancelled after this person paid: a refund is owed until they confirm it arrived.
+  final bool refundDue;
+  final DateTime? refundedAt;
 
   final String id;
   final String slotId;
@@ -237,6 +273,10 @@ class Booking {
         slot: m['slots'] is Map<String, dynamic> ? Slot.fromMap(m['slots'] as Map<String, dynamic>) : null,
         offerEgp: m['offer_egp'] == null ? null : _int(m['offer_egp']),
         paidAt: m['paid_at'] == null ? null : _date(m['paid_at']),
+        cancelledBy: m['cancelled_by'] as String?,
+        confirmNeeded: (m['confirm_needed'] as bool?) ?? false,
+        refundDue: (m['refund_due'] as bool?) ?? false,
+        refundedAt: m['refunded_at'] == null ? null : _date(m['refunded_at']),
       );
 }
 
@@ -273,7 +313,20 @@ class SlotRequest {
     this.verified = false,
     this.offerEgp,
     this.paidAt,
+    this.cancelledBy,
+    this.confirmNeeded = false,
+    this.refundDue = false,
+    this.refundedAt,
+    this.lateCancels = 0,
   });
+
+  final String? cancelledBy;
+  final bool confirmNeeded;
+  final bool refundDue;
+  final DateTime? refundedAt;
+
+  /// This person's late cancellations in the last year.
+  final int lateCancels;
 
   final String id;
   final String userId;
@@ -303,6 +356,11 @@ class SlotRequest {
         verified: (m['verified'] as bool?) ?? false,
         offerEgp: m['offer_egp'] == null ? null : _int(m['offer_egp']),
         paidAt: m['paid_at'] == null ? null : _date(m['paid_at']),
+        cancelledBy: m['cancelled_by'] as String?,
+        confirmNeeded: (m['confirm_needed'] as bool?) ?? false,
+        refundDue: (m['refund_due'] as bool?) ?? false,
+        refundedAt: m['refunded_at'] == null ? null : _date(m['refunded_at']),
+        lateCancels: _int(m['late_cancels']),
       );
 }
 
@@ -350,7 +408,15 @@ class Member {
     required this.hosted,
     required this.attended,
     this.verified = false,
+    this.hostCancelled = 0,
+    this.lateCancels = 0,
   });
+
+  /// Sessions this host cancelled after people asked, in the last year.
+  final int hostCancelled;
+
+  /// Late cancellations recorded in the last year.
+  final int lateCancels;
 
   final String id;
   final String fullName;
@@ -378,6 +444,8 @@ class Member {
         hosted: _int(m['hosted']),
         attended: _int(m['attended']),
         verified: (m['verified'] as bool?) ?? false,
+        hostCancelled: _int(m['host_cancelled']),
+        lateCancels: _int(m['late_cancels']),
       );
 }
 
@@ -473,7 +541,13 @@ class AdminMember {
     required this.rating,
     required this.reviews,
     required this.reports,
+    this.strikes = 0,
+    this.paused = false,
   });
+
+  /// Late cancellations in the last 90 days not yet reviewed, and whether they paused this member.
+  final int strikes;
+  final bool paused;
 
   final Profile profile;
   final DateTime joined;
@@ -491,6 +565,8 @@ class AdminMember {
         rating: m['rating'] == null ? null : (m['rating'] as num).toDouble(),
         reviews: _int(m['reviews']),
         reports: _int(m['reports']),
+        strikes: _int(m['strikes']),
+        paused: (m['paused'] as bool?) ?? false,
       );
 }
 

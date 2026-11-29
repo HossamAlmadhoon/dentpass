@@ -471,7 +471,7 @@
   "faq3q": "When do others see my address and phone?",
   "faq3a": "Only after you accept their request, or they accept yours.",
   "faq4q": "Can I change or cancel a slot?",
-  "faq4a": "Yes. Open the slot, then Manage requests. Everyone with a request is told about changes.",
+  "faq4a": "Yes, before it starts. With no requests you can delete it. Once people have asked, use Cancel slot and give a reason; everyone is told and anyone who paid gets a full refund.",
   "faq5q": "How do ratings work?",
   "faq5a": "After a slot ends, both sides can rate each other from 1 to 5 stars.",
   "termsTitle": "Terms of use",
@@ -888,5 +888,150 @@
         "type": "String"
       }
     }
-  }
+  },
+  "cancelSlot": "Cancel slot",
+  "slotCancelledDone": "Slot cancelled. Everyone was told.",
+  "waitingForConfirm": "Waiting for them to confirm the new time",
+  "refundOwedTo": "You owe a refund of {amount}",
+  "@refundOwedTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "refundConfirmedLine": "Refund received",
+  "lateCancelsLine": "{count, plural, =1{1 late cancellation} other{{count} late cancellations}} in 90 days",
+  "@lateCancelsLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hostLateCancelsLine": "{count, plural, =1{Cancelled late once recently} other{Cancelled late {count} times recently}}",
+  "@hostLateCancelsLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hostCancelledLine": "Cancelled {count} of {hosted} slots",
+  "@hostCancelledLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "hosted": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelReasonNeeded": "Pick a reason. For \"Something else\", write a short note.",
+  "reasonPatient": "The patient cancelled",
+  "reasonEmergency": "Personal emergency",
+  "cancelSlotBody": "{people, plural, =0{Nobody is booked yet.} =1{1 person has a request or booking. They will be told straight away.} other{{people} people have requests or bookings. They will all be told straight away.}} Anyone who paid must get a full refund from you.",
+  "@cancelSlotBody": {
+    "placeholders": {
+      "people": {
+        "type": "int"
+      }
+    }
+  },
+  "lateCancelWarningHost": "It starts in less than 24 hours and people are accepted, so this counts as a late cancellation. 2 in 90 days pauses posting.",
+  "lateCancelWarningGuest": "It starts in less than 24 hours, so this counts as a late cancellation and the host may keep what you paid. 3 in 90 days pauses booking.",
+  "cancelReason": "Reason",
+  "cancelNoteRequired": "Write the reason",
+  "cancelNoteOptional": "Note for the people booked (optional)",
+  "cancelSlotConfirm": "Cancel and tell everyone",
+  "youCancelledSlot": "You cancelled this slot",
+  "hostCancelledSlot": "The host cancelled this slot",
+  "statusCancelledByHost": "Cancelled by host",
+  "statusReleased": "Released",
+  "confirmNewTime": "Confirm new time",
+  "refundOwedYou": "Refund owed to you: {amount}",
+  "@refundOwedYou": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "refundBody": "The host cancelled after you paid, so they must send it back by InstaPay. Tap below once it arrives.",
+  "refundReceived": "I got my refund",
+  "refundReceivedQuestion": "Did the refund arrive?",
+  "changedTitle": "The time or place changed",
+  "changedBody": "It is now {when}. Confirm you are still coming, or cancel for free. If you don't answer, your place is released 12 hours before the start.",
+  "@changedBody": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "stillComing": "I'm still coming",
+  "cancelFree": "Cancel for free",
+  "pausedLabel": "Paused  ",
+  "liftPause": "Lift pause",
+  "liftPauseQuestion": "Lift the pause for {name}? Their late cancellations will be cleared.",
+  "@liftPauseQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editRulesHint": "Once someone is accepted, the price and who it's for are locked. You can move the date, time or place once, up to 24 hours before the start, and each accepted person must confirm again.",
+  "faq6q": "What if the host cancels or changes the time?",
+  "faq6a": "You are told straight away. If you paid, the host must refund you in full and you confirm it in the app. If the time or place changes, you can confirm or cancel for free. Hosts who cancel late twice in 90 days can't post for a while.",
+  "faq7q": "Can I cancel my booking?",
+  "faq7a": "Yes, up to the start. Cancelling an accepted booking less than 24 hours before counts as late, and the host may keep what you paid. 3 late cancellations in 90 days pauses booking for a while.",
+  "errUseCancel": "People have asked for this slot. Use Cancel slot so they are told.",
+  "errSlotCancelled": "This slot was cancelled.",
+  "errTooClose": "It starts in less than 24 hours, so it can't be changed now. You can still cancel it.",
+  "errLocked": "Someone is accepted, so the price and who it's for can't change.",
+  "errOneChange": "The date, time or place can only be changed once.",
+  "errBookingPaused": "Booking is paused because of late cancellations. Contact DentPass support.",
+  "errPostingPaused": "Posting is paused because of late cancellations. Contact DentPass support.",
+  "errCannotConfirm": "There is nothing to confirm on this booking now.",
+  "nSlotCancelledByHost": "The host cancelled \"{title}\". If you paid, they owe you a refund.",
+  "@nSlotCancelledByHost": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nChangedConfirm": "\"{title}\" moved. Confirm you are still coming, or cancel for free.",
+  "@nChangedConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nReleased": "You didn't confirm the new time for \"{title}\", so your place was released.",
+  "@nReleased": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nRefundConfirmed": "Your guest confirmed the refund for \"{title}\".",
+  "@nRefundConfirmed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nStrikeHost": "A late cancellation was recorded on your account. 2 in 90 days pauses posting.",
+  "nPausedHost": "Posting is paused because of late cancellations. Contact support to lift it.",
+  "nStrikeGuest": "A late cancellation was recorded on your account. 3 in 90 days pauses booking.",
+  "nPausedGuest": "Booking is paused because of late cancellations. Contact support to lift it.",
+  "nMemberStrike": "A member has a new late cancellation.",
+  "nPauseLifted": "Your pause was lifted. You can post and book again.",
+  "nGeneric": "DentPass update"
 }

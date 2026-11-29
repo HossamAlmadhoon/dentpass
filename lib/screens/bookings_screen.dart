@@ -51,6 +51,14 @@ class _MyBookingsState extends State<_MyBookings> {
   Widget _trailing(Booking b, Set<String> rated) {
     final t = AppLocalizations.of(context);
     final ended = b.slot!.hasEnded;
+    // Things this person needs to do come first
+    if (b.confirmNeeded) {
+      return Text(t.confirmNewTime, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.amber));
+    }
+    if (b.refundDue) {
+      return Text(t.refundOwedYou(priceText(context, b.priceEgp)),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.danger));
+    }
     if (b.status == BookingStatus.accepted && ended && !rated.contains(b.id)) {
       return Align(
         alignment: AlignmentDirectional.centerStart,
@@ -71,7 +79,7 @@ class _MyBookingsState extends State<_MyBookings> {
       return Text(t.paymentDue(priceText(context, b.totalEgp)),
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.amber));
     }
-    return Align(alignment: AlignmentDirectional.centerStart, child: StatusChip(status: b.status));
+    return Align(alignment: AlignmentDirectional.centerStart, child: StatusChip(status: b.status, cancelledBy: b.cancelledBy));
   }
 
   @override
