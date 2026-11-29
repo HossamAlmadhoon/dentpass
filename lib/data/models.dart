@@ -312,6 +312,7 @@ class SlotRequest {
     required this.phone,
     this.verified = false,
     this.offerEgp,
+    this.priceEgp = 0,
     this.paidAt,
     this.cancelledBy,
     this.confirmNeeded = false,
@@ -332,6 +333,9 @@ class SlotRequest {
   final String userId;
   final bool verified;
   final int? offerEgp;
+
+  /// What they agreed to pay (the listed price, or the accepted offer).
+  final int priceEgp;
   final DateTime? paidAt;
   final double? rating;
   final int reviews;
@@ -355,6 +359,7 @@ class SlotRequest {
         phone: m['phone'] as String?,
         verified: (m['verified'] as bool?) ?? false,
         offerEgp: m['offer_egp'] == null ? null : _int(m['offer_egp']),
+        priceEgp: m['price_egp'] == null ? 0 : _int(m['price_egp']),
         paidAt: m['paid_at'] == null ? null : _date(m['paid_at']),
         cancelledBy: m['cancelled_by'] as String?,
         confirmNeeded: (m['confirm_needed'] as bool?) ?? false,
