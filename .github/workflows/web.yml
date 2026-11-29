@@ -102,7 +102,12 @@ jobs:
             console.log('First screen after', Date.now() - t0, 'ms (local server)');
             await new Promise((r) => setTimeout(r, 1500));
             const splashGone = await page.evaluate(() => !document.getElementById('splash'));
-            const sw = await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()));
+            // The one service worker must be ours (it shows notifications); wait for it to take over
+            const sw = await page.evaluate(async () => {
+              const reg = await navigator.serviceWorker.ready;
+              return reg.active ? reg.active.scriptURL.split('/').pop() : 'none';
+            });
+            if (sw !== 'push-sw.js') errors.push('service worker is ' + sw + ', expected push-sw.js');
             console.log('Splash removed:', splashGone, '| service worker:', sw);
             if (errors.length) console.log('Page errors:', errors.join('\n'));
             await browser.close();
