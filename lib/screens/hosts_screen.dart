@@ -69,7 +69,7 @@ class _HostsStripState extends State<HostsStrip> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
                 child: Text(
-                  t.communityLine(counts!.count('members'), counts.count('dentists'), counts.count('students')),
+                  t.communityLine(counts.count('members'), counts.count('dentists'), counts.count('students')),
                   style: const TextStyle(color: AppColors.body),
                 ),
               ),
