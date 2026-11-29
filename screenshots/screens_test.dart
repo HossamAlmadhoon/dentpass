@@ -13,6 +13,7 @@ import 'package:dentpass/l10n/app_localizations.dart';
 import 'package:dentpass/screens/basic_details_screen.dart';
 import 'package:dentpass/screens/home_shell.dart';
 import 'package:dentpass/screens/info_screens.dart';
+import 'package:dentpass/screens/admin_screen.dart';
 import 'package:dentpass/screens/manage_slot_screen.dart';
 import 'package:dentpass/screens/member_screen.dart';
 import 'package:dentpass/screens/notifications_screen.dart';
@@ -80,8 +81,14 @@ Profile _me({String status = 'approved'}) => Profile.fromMap({
 
 /// Sample answers for every call the reviewed screens make.
 class FakeRepo extends Repo {
-  FakeRepo({this.booking});
+  FakeRepo({this.booking, this.startsInHours, this.heldRequests = false});
   final Map<String, dynamic>? booking;
+
+  /// Moves the slot's start (e.g. -1 = started an hour ago).
+  final double? startsInHours;
+
+  /// Host's request list shows held payments in each state.
+  final bool heldRequests;
 
   @override
   String get uid => 'me';
@@ -93,7 +100,12 @@ class FakeRepo extends Repo {
   @override
   Future<Slot?> slot(String id) async {
     final s = Map<String, dynamic>.from(_slots.firstWhere((s) => s['id'] == id, orElse: () => _slots.first));
-    if (booking?['status'] == 'accepted') {
+    if (startsInHours != null) {
+      final start = DateTime.now().add(Duration(minutes: (startsInHours! * 60).round()));
+      s['starts_at'] = start.toUtc().toIso8601String();
+      s['ends_at'] = start.add(const Duration(hours: 4)).toUtc().toIso8601String();
+    }
+    if (booking?['status'] == 'accepted' && booking?['money'] != 'awaiting') {
       s['address'] = '12 شارع الثورة، الدور الثالث';
       s['host_phone'] = '01099990000';
       s['host_instapay'] = 'ahmed.mansour@instapay';
@@ -146,7 +158,56 @@ class FakeRepo extends Repo {
       ];
 
   @override
-  Future<List<SlotRequest>> slotRequests(String slotId) async => [
+  Future<String?> myCheckinCode(String bookingId) async => '4827';
+
+  @override
+  Future<List<FeeMonth>> adminFees() async => [];
+
+  @override
+  Future<AdminMoney> adminMoney() async => AdminMoney.fromMap({
+        'mode': 'held',
+        'held_egp': 7500,
+        'disputes': [
+          {
+            'booking_id': 'b9', 'reason': 'host_no_show', 'note': 'وصلت العيادة ولم يكن الطبيب موجوداً',
+            'host_note': 'تأخرت ساعة بسبب حالة طارئة وأبلغته', 'title': 'زراعة فك كامل مع تحميل فوري',
+            'guest_name': 'د. يوسف حمدي', 'host_name': 'د. أحمد منصور', 'amount_egp': 1500, 'checked_in_at': null,
+          },
+        ],
+        'payouts': [
+          {
+            'id': 'o1', 'gross_egp': 1500, 'fee_egp': 75, 'net_egp': 1425, 'created_at': _at(-1, 9),
+            'title': 'زراعة فك كامل مع تحميل فوري', 'host_name': 'د. أحمد منصور', 'instapay': 'ahmed.mansour@instapay',
+            'verified': true, 'send_after': _at(-1, 9),
+          },
+        ],
+        'refunds': [
+          {
+            'id': 'p1', 'amount_egp': 900, 'created_at': _at(-1, 9), 'title': 'كرسي مجهز بالكامل',
+            'guest_name': 'د. نورا سمير', 'guest_instapay': 'noura.samir@instapay', 'provider_ref': 'PMB-88213', 'note': '',
+          },
+        ],
+      });
+
+  @override
+  Future<List<SlotRequest>> slotRequests(String slotId) async => heldRequests
+      ? [
+          for (final (i, name, money, checked, reason) in [
+            (1, 'د. يوسف حمدي', 'held', true, null),
+            (2, 'د. نورا سمير', 'held', false, null),
+            (3, 'د. عمر خالد', 'awaiting', false, null),
+            (4, 'د. منى فتحي', 'disputed', false, 'not_as_described'),
+          ])
+            SlotRequest.fromMap({
+              'id': 'h$i', 'user_id': 'u$i', 'status': 'accepted', 'message': '', 'full_name': name, 'role': 'dentist',
+              'phone': money == 'awaiting' ? null : '0112222333$i', 'rating': 4.5, 'reviews': 3, 'reviewed': false,
+              'verified': true, 'price_egp': 1500, 'fee_egp': 75, 'created_at': _at(-2, 12), 'pay_mode': 'held',
+              'money': money, 'pay_due_at': money == 'awaiting' ? _at(0, 20) : null,
+              'checked_in_at': checked ? _at(0, 9) : null, 'dispute_reason': reason,
+              'dispute_note': reason == null ? '' : 'لم تكن هناك حالة زراعة كما هو مكتوب، فقط حشو.',
+            }),
+        ]
+      : [
         SlotRequest.fromMap({
           'id': 'r1', 'user_id': 'u1', 'status': 'pending', 'message': 'أعمل في الزراعة منذ سنتين وأريد رؤية التحميل الفوري.',
           'full_name': 'د. يوسف حمدي', 'role': 'dentist', 'rating': 4.7, 'reviews': 6, 'reviewed': false, 'verified': true,
@@ -164,7 +225,7 @@ class FakeRepo extends Repo {
           'reviewed': false, 'verified': true, 'price_egp': 1500, 'fee_egp': 150, 'created_at': _at(-2, 12),
           'paid_at': _at(-1, 15),
         }),
-      ];
+        ];
 
   @override
   Future<Member?> member(String userId) async => Member.fromMap({
@@ -359,6 +420,31 @@ void main() {
       await t.tap(find.byType(Tab).last);
     });
     await _show(t, '05_profile', HomeShell(profile: _me(), onProfileChanged: () {}), height: 1500, then: () => tab(3));
+  });
+
+  testWidgets('07 held payments', (t) async {
+    tolerant();
+    Map<String, dynamic> b(String money, {String status = 'accepted'}) => {
+          'id': 'b1', 'slot_id': 's1', 'status': status, 'price_egp': 1500, 'fee_egp': 75, 'pay_mode': 'held',
+          'money': money, 'pay_due_at': money == 'awaiting' ? _at(1, 9) : null,
+        };
+    repo = FakeRepo(booking: b('awaiting'));
+    await _show(t, '07_held_pay', SlotDetailScreen(slotId: 's1', profile: _me()));
+    await _show(t, '07_held_pay_en', SlotDetailScreen(slotId: 's1', profile: _me()), lang: 'en');
+    repo = FakeRepo(booking: b('held'));
+    await _show(t, '07_held_code', SlotDetailScreen(slotId: 's1', profile: _me()));
+    repo = FakeRepo(booking: b('held'), startsInHours: -1);
+    await _show(t, '07_held_started', SlotDetailScreen(slotId: 's1', profile: _me()));
+    await _show(t, '07_held_problem_sheet', SlotDetailScreen(slotId: 's1', profile: _me()),
+        then: () => t.tap(find.byType(OutlinedButton).first));
+    repo = FakeRepo(booking: b('refund_due', status: 'cancelled'));
+    await _show(t, '07_held_refund', SlotDetailScreen(slotId: 's1', profile: _me()));
+    repo = FakeRepo(heldRequests: true, startsInHours: -0.5);
+    await _show(t, '07_host_requests', ManageSlotScreen(slotId: 's1', profile: _me()), height: 1500);
+    await _show(t, '07_host_requests_en', ManageSlotScreen(slotId: 's1', profile: _me()), lang: 'en', height: 1500);
+    repo = FakeRepo();
+    await _show(t, '07_admin_money', const AdminScreen(initialTab: 7), height: 1300);
+    await _show(t, '07_admin_money_en', const AdminScreen(initialTab: 7), lang: 'en', height: 1300);
   });
 
   testWidgets('06 more', (t) async {
