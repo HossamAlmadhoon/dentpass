@@ -1227,8 +1227,8 @@
     }
   },
   "noCheckIn": "No check-in recorded",
-  "payHost": "Pay the host",
-  "refundGuest": "Refund the guest",
+  "payHost": "Pay host",
+  "refundGuest": "Refund guest",
   "payHostQuestion": "Pay {name}?",
   "@payHostQuestion": {
     "placeholders": {
