@@ -29,7 +29,7 @@ async function member(name, extra = {}) {
   const id = data.user.id;
   ok(await service.from('profiles').update({
     full_name: `${name} ${run}`, phone: '01099990000', role: 'dentist', area: 'giza', status: 'approved',
-    syndicate_no: '1', card_path: `${id}/c.jpg`, id_path: `${id}/i.jpg`, ...extra,
+    syndicate_no: '1', card_path: `${id}/c.jpg`, id_path: `${id}/i.jpg`, is_tester: true, ...extra,
   }).eq('id', id), name);
   return { c, id, name };
 }
@@ -286,8 +286,9 @@ test('Held payments', async () => {
     ok(await service.from('app_settings').update({ fee_percent: 0 }).eq('id', true), 'fee back to 0');
   }
 
-  // Back in direct mode, new acceptances are direct again
+  // Back in direct mode, new acceptances are direct again (for anyone who isn't a tester)
+  const plain = await member('plain', { is_tester: false });
   const z = await post(other, { title: 'Direct again' });
-  const bz = await accept(other, await book(g[0], z));
+  const bz = await accept(other, await book(plain, z));
   assert.deepEqual([bz.pay_mode, bz.money], ['direct', 'none']);
 });

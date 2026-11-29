@@ -8,17 +8,19 @@
 // This function only checks signatures and passes the result on.
 //
 // Settings (Supabase secrets):
-//   PAYMENTS_GATEWAY          which gateway checkouts use ('test' until a real one is added below)
-//   PAYMENTS_WEBHOOK_SECRET   signing secret (the gateway's, or any long random text for 'test')
-//   PAYMENTS_TEST_MODE        'on' to allow the test gateway (never in production)
+//   PAYMENTS_WEBHOOK_SECRET   the real gateway's signing secret
+//   PAYMENTS_TEST_MODE        'on' to allow the test gateway. The database only ever gives it to
+//                             bookings between two admin-marked testers, and refuses it for anyone else.
+//   PAYMENTS_TEST_SECRET      signs test checkouts (long random text, set by the deploy)
 //   APP_URL                   where to send people back after paying
-// And in the database: private.config payments_provider = <gateway>, payments_ready = 'yes'.
+// And in the database: private.config payments_provider = <real gateway>, payments_ready = 'yes'.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const db = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const ANON = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const SECRET = Deno.env.get('PAYMENTS_WEBHOOK_SECRET') ?? '';
+const TEST_SECRET = Deno.env.get('PAYMENTS_TEST_SECRET') ?? '';
 const APP_URL = Deno.env.get('APP_URL') ?? 'https://hossamalmadhoon.github.io/dentpass/';
 const SELF_URL = `${SUPABASE_URL}/functions/v1/payments`;
 
@@ -42,8 +44,8 @@ export interface Gateway {
 // ---------------------------------------------------------------------------
 // Signing helpers
 // ---------------------------------------------------------------------------
-async function hmac(text: string): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+async function hmac(text: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
   return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -60,7 +62,7 @@ function sameText(a: string, b: string): boolean {
 const testGateway: Gateway = {
   name: 'test',
   async checkout({ paymentId, amountEgp }) {
-    const sig = await hmac(`${paymentId}:${amountEgp}`);
+    const sig = await hmac(`${paymentId}:${amountEgp}`, TEST_SECRET);
     return { url: `${SELF_URL}?test_pay=${paymentId}&amount=${amountEgp}&sig=${sig}`, ref: `test-${paymentId}` };
   },
   async webhook(req) {
@@ -68,13 +70,13 @@ const testGateway: Gateway = {
     const paymentId = u.searchParams.get('test_pay') ?? '';
     const amount = Number(u.searchParams.get('amount') ?? '0');
     const sig = u.searchParams.get('sig') ?? '';
-    if (!paymentId || !sameText(sig, await hmac(`${paymentId}:${amount}`))) return null;
+    if (!paymentId || !sameText(sig, await hmac(`${paymentId}:${amount}`, TEST_SECRET))) return null;
     return { paymentId, ref: `test-${paymentId}`, amountEgp: amount, ok: true };
   },
 };
 
 const gateways: Record<string, Gateway> = {};
-if (Deno.env.get('PAYMENTS_TEST_MODE') === 'on') gateways.test = testGateway;
+if (Deno.env.get('PAYMENTS_TEST_MODE') === 'on' && TEST_SECRET.length >= 32) gateways.test = testGateway;
 
 function gateway(name: string | null | undefined): Gateway | null {
   return name ? gateways[name] ?? null : null;
@@ -106,7 +108,7 @@ async function startCheckout(req: Request): Promise<Response> {
   if (error) return json({ error: error.message }, 400);
   const pay = Array.isArray(data) ? data[0] : data;
   const gw = gateway(pay?.provider);
-  if (!gw || !SECRET) return json({ error: 'payments not set up' }, 503);
+  if (!gw) return json({ error: 'payments not set up' }, 503);
 
   const { data: profile } = await db.from('profiles').select('full_name, phone').eq('id', me.user.id).maybeSingle();
   const out = await gw.checkout({

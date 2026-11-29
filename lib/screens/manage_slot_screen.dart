@@ -384,7 +384,7 @@ class _RequestTile extends StatelessWidget {
               t.awaitingPayment(r.payDueAt == null ? '' : '${dayText(context, r.payDueAt!)} ${time(context, r.payDueAt!)}'),
               AppColors.amber),
           (r.isHeld && r.money == 'held', Icons.verified_user_outlined, t.heldByDentpass(priceText(context, r.priceEgp)), AppColors.nile),
-          (r.isHeld && r.checkedInAt != null, Icons.how_to_reg_outlined, t.checkedInLine, AppColors.nile),
+          (r.checkedInAt != null, Icons.how_to_reg_outlined, t.checkedInLine, AppColors.nile),
           (r.isHeld && r.money == 'released', Icons.check_circle_outline, t.releasedToYou, AppColors.nile),
           (r.isHeld && (r.money == 'refund_due' || r.money == 'refunded'), Icons.undo_rounded, t.refundedToGuest, AppColors.blue),
           (r.isHeld && r.money == 'disputed', Icons.gavel_rounded,
@@ -412,7 +412,7 @@ class _RequestTile extends StatelessWidget {
               child: OutlinedButton(onPressed: busy ? null : onReply, child: Text(t.disputeReplyTitle)),
             ),
         ],
-        if (r.isHeld && r.money == 'held' && r.checkedInAt == null && canCheckIn) ...[
+        if (r.status == BookingStatus.accepted && (!r.isHeld || r.money == 'held') && r.checkedInAt == null && canCheckIn) ...[
           const SizedBox(height: 10),
           FilledButton.icon(
             onPressed: busy ? null : onCheckIn,

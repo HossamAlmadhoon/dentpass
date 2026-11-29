@@ -186,6 +186,11 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                   _HeldBox(slot: slot, booking: booking, profile: widget.profile, onChanged: _reload),
                   const SizedBox(height: 12),
                 ],
+                if (!isHost && booking != null && !booking.isHeld && booking.status == BookingStatus.accepted &&
+                    !slot.hasEnded && !slot.isCancelled) ...[
+                  _CheckinCard(bookingId: booking.id),
+                  const SizedBox(height: 12),
+                ],
                 if (booking != null && booking.refundDue) ...[
                   _RefundDue(booking: booking, onDone: _reload),
                   const SizedBox(height: 12),
@@ -814,6 +819,47 @@ class _ProblemSheetState extends State<_ProblemSheet> {
         const SizedBox(height: 8),
         FilledButton(onPressed: _busy ? null : _send, child: Text(t.problemSend)),
       ]),
+    );
+  }
+}
+
+/// The guest's check-in code for a booking paid directly to the host.
+class _CheckinCard extends StatelessWidget {
+  const _CheckinCard({required this.bookingId});
+  final String bookingId;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return FutureBuilder<String?>(
+      future: repo.myCheckinCode(bookingId),
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done || snap.hasError) return const SizedBox.shrink();
+        final code = snap.data;
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(color: AppColors.nileTint, borderRadius: BorderRadius.circular(16)),
+          child: code == null
+              ? Row(children: [
+                  const Icon(Icons.how_to_reg_outlined, color: AppColors.nile),
+                  const SizedBox(width: 8),
+                  Text(t.checkedIn, style: const TextStyle(color: AppColors.nile, fontWeight: FontWeight.w800)),
+                ])
+              : Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(t.checkinCodeLabel, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 2),
+                      Text(t.checkinCodeHelp, style: const TextStyle(fontSize: 13, color: AppColors.body, height: 1.4)),
+                    ]),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(code,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: 6)),
+                ]),
+        );
+      },
     );
   }
 }

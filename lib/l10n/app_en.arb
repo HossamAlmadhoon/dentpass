@@ -1437,5 +1437,34 @@
   "errMoneyPending": "There's money still being paid or refunded on your account. Try again once it's settled.",
   "errCheckInNotNow": "Check-in opens 3 hours before the start.",
   "faq8q": "How does DentPass protect my payment?",
-  "faq8a": "When payments are made in the app, DentPass holds the money and pays the host 24 hours after the session, unless you report a problem. The host checks you in with a code from your app. If the host cancels or doesn't turn up, you get your money back."
+  "faq8a": "When payments are made in the app, DentPass holds the money and pays the host 24 hours after the session, unless you report a problem. The host checks you in with a code from your app. If the host cancels or doesn't turn up, you get your money back.",
+  "testerOn": "Make tester",
+  "testerOff": "Remove tester",
+  "testerBadge": "Tester",
+  "testerOnQuestion": "Make {name} a test account?",
+  "@testerOnQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "testerOffQuestion": "Stop {name} being a test account?",
+  "@testerOffQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "testerOnBody": "Bookings between two test accounts use fake payments in the app, so you can try paying, check-in, payouts and refunds without real money. Use it only for your own test accounts.",
+  "testersLine": "{count, plural, =0{No test accounts. Mark two members as testers to try payments with fake money.} =1{1 test account. Mark one more to try payments with fake money.} other{{count} test accounts: bookings between them use fake payments.}}",
+  "@testersLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "testMoney": "Test (no real money)"
 }

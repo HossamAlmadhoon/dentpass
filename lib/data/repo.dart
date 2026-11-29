@@ -340,6 +340,10 @@ class Repo {
     await db.rpc('admin_mark_refund_sent', params: {'p_payment': paymentId, 'p_ref': ref});
   }
 
+  Future<void> adminSetTester(String userId, bool on) async {
+    await db.rpc('admin_set_tester', params: {'p_user': userId, 'p_on': on});
+  }
+
   Future<void> adminSetPaymentsMode(String mode) async {
     await db.rpc('admin_set_payments_mode', params: {'p_mode': mode});
   }

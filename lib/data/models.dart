@@ -588,7 +588,11 @@ class AdminMember {
     required this.reports,
     this.strikes = 0,
     this.paused = false,
+    this.isTester = false,
   });
+
+  /// Test account: with another tester, bookings use fake payments.
+  final bool isTester;
 
   /// Late cancellations in the last 90 days not yet reviewed, and whether they paused this member.
   final int strikes;
@@ -612,6 +616,7 @@ class AdminMember {
         reports: _int(m['reports']),
         strikes: _int(m['strikes']),
         paused: (m['paused'] as bool?) ?? false,
+        isTester: (m['is_tester'] as bool?) ?? false,
       );
 }
 
@@ -855,7 +860,11 @@ class Payout {
     this.instapay,
     this.verified = false,
     this.sendAfter,
+    this.test = false,
   });
+
+  /// Fake money between test accounts.
+  final bool test;
 
   final String id;
   final String title;
@@ -891,6 +900,7 @@ class Payout {
         instapay: m['instapay'] as String?,
         verified: (m['verified'] as bool?) ?? false,
         sendAfter: m['send_after'] == null ? null : _date(m['send_after']),
+        test: (m['test'] as bool?) ?? false,
       );
 }
 
@@ -905,7 +915,10 @@ class RefundDue {
     this.guestInstapay,
     this.providerRef,
     this.note = '',
+    this.test = false,
   });
+
+  final bool test;
 
   final String id;
   final int amountEgp;
@@ -925,6 +938,7 @@ class RefundDue {
         guestInstapay: m['guest_instapay'] as String?,
         providerRef: m['provider_ref'] as String?,
         note: (m['note'] as String?) ?? '',
+        test: (m['test'] as bool?) ?? false,
       );
 }
 
@@ -940,7 +954,10 @@ class OpenDispute {
     required this.amountEgp,
     this.hostNote,
     this.checkedInAt,
+    this.test = false,
   });
+
+  final bool test;
 
   final String bookingId;
   final String reason;
@@ -962,14 +979,23 @@ class OpenDispute {
         hostName: (m['host_name'] as String?) ?? '',
         amountEgp: _int(m['amount_egp']),
         checkedInAt: m['checked_in_at'] == null ? null : _date(m['checked_in_at']),
+        test: (m['test'] as bool?) ?? false,
       );
 }
 
 /// Everything the admin Money tab shows.
 class AdminMoney {
-  AdminMoney({required this.mode, required this.heldEgp, required this.disputes, required this.payouts, required this.refunds});
+  AdminMoney({
+    required this.mode,
+    required this.heldEgp,
+    required this.disputes,
+    required this.payouts,
+    required this.refunds,
+    this.testers = 0,
+  });
 
   final String mode;
+  final int testers;
   final int heldEgp;
   final List<OpenDispute> disputes;
   final List<Payout> payouts;
@@ -981,6 +1007,7 @@ class AdminMoney {
     return AdminMoney(
       mode: (m['mode'] as String?) ?? 'direct',
       heldEgp: _int(m['held_egp']),
+      testers: _int(m['testers']),
       disputes: list('disputes', OpenDispute.fromMap),
       payouts: list('payouts', Payout.fromMap),
       refunds: list('refunds', RefundDue.fromMap),

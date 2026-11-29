@@ -203,6 +203,16 @@ jobs:
 
       # Checks sign-ins and gateway signatures itself (gateways can't send a Supabase sign-in).
       # Stays inert until a gateway is configured and an admin switches held payments on.
+      - name: Turn on the test gateway for tester accounts (first time only)
+        run: |
+          if supabase secrets list --remote="$PROJECT_REF" | grep -q PAYMENTS_TEST_SECRET; then
+            echo "Already set"
+          else
+            secret=$(openssl rand -hex 32)
+            echo "::add-mask::$secret"
+            supabase secrets set --remote="$PROJECT_REF" --yes PAYMENTS_TEST_MODE=on PAYMENTS_TEST_SECRET="$secret"
+          fi
+
       - name: Install the payments function
         run: supabase functions deploy payments --remote="$PROJECT_REF" --no-verify-jwt --use-api --yes
 

@@ -381,6 +381,26 @@ class _MembersState extends State<_Members> {
                               ),
                             ] else if (m.strikes > 0)
                               Text('${t.lateCancelsLine(m.strikes)}  ', style: const TextStyle(fontSize: 12.5, color: AppColors.amber, fontWeight: FontWeight.w700)),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                  minimumSize: const Size(0, 32), padding: const EdgeInsets.symmetric(horizontal: 8)),
+                              onPressed: () async {
+                                if (!await confirmAction(context,
+                                    title: m.isTester ? t.testerOffQuestion(p.fullName) : t.testerOnQuestion(p.fullName),
+                                    body: m.isTester ? null : t.testerOnBody,
+                                    action: m.isTester ? t.testerOff : t.testerOn)) {
+                                  return;
+                                }
+                                try {
+                                  await repo.adminSetTester(p.id, !m.isTester);
+                                  _reload();
+                                } catch (e) {
+                                  if (context.mounted) showMessage(context, errorText(context, e));
+                                }
+                              },
+                              child: Text(m.isTester ? t.testerBadge : t.testerOn,
+                                  style: TextStyle(fontSize: 12.5, color: m.isTester ? AppColors.blue : AppColors.muted)),
+                            ),
                             if (m.reports > 0)
                               Text(t.reportsCount(m.reports),
                                   style: const TextStyle(fontSize: 12.5, color: AppColors.danger, fontWeight: FontWeight.w700)),
@@ -918,10 +938,13 @@ class _MoneyState extends State<_Money> {
               ),
               const SizedBox(height: 4),
               Text(t.moneyHeldNow(priceText(context, m.heldEgp)), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(t.testersLine(m.testers), style: const TextStyle(color: AppColors.muted, height: 1.4)),
               const SizedBox(height: 16),
               ListHeading(t.problemsToDecide(m.disputes.length)),
               for (final d in m.disputes)
                 _card([
+                  if (d.test) const _TestChip(),
                   Text(d.title, style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
                   Text(t.disputeWho(d.guestName, d.hostName, priceText(context, d.amountEgp)),
@@ -943,6 +966,7 @@ class _MoneyState extends State<_Money> {
               ListHeading(t.payoutsToSend(m.payouts.length)),
               for (final p in m.payouts)
                 _card([
+                  if (p.test) const _TestChip(),
                   Row(children: [
                     Expanded(child: NameWithMark(name: p.hostName, verified: p.verified, style: const TextStyle(fontWeight: FontWeight.w800))),
                     Text(priceText(context, p.netEgp), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -962,6 +986,7 @@ class _MoneyState extends State<_Money> {
               ListHeading(t.refundsToSend(m.refunds.length)),
               for (final r in m.refunds)
                 _card([
+                  if (r.test) const _TestChip(),
                   Row(children: [
                     Expanded(child: Text(r.guestName, style: const TextStyle(fontWeight: FontWeight.w800))),
                     Text(priceText(context, r.amountEgp), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -980,4 +1005,19 @@ class _MoneyState extends State<_Money> {
       },
     );
   }
+}
+
+class _TestChip extends StatelessWidget {
+  const _TestChip();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(8)),
+          child: Text(AppLocalizations.of(context).testMoney,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.blue)),
+        ),
+      );
 }
