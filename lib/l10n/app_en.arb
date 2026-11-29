@@ -804,5 +804,71 @@
   "studentCard": "Student or intern card",
   "studentCardChecked": "Student card checked",
   "university": "University",
-  "verifyIntroOther": "Send your papers to get the verified mark on your profile and requests. Only DentPass admins see them."
+  "verifyIntroOther": "Send your papers to get the verified mark on your profile and requests. Only DentPass admins see them.",
+  "allGroups": "All groups",
+  "allStatuses": "All",
+  "communityLine": "{members} members · {dentists} dentists · {students} students",
+  "@communityLine": {
+    "placeholders": {
+      "members": {
+        "type": "int"
+      },
+      "dentists": {
+        "type": "int"
+      },
+      "students": {
+        "type": "int"
+      }
+    }
+  },
+  "hostStats": "{hosted, plural, =1{1 slot hosted} other{{hosted} slots hosted}} · {upcoming} open now",
+  "@hostStats": {
+    "placeholders": {
+      "hosted": {
+        "type": "int"
+      },
+      "upcoming": {
+        "type": "int"
+      }
+    }
+  },
+  "hostsTitle": "Hosts",
+  "memberActivity": "Joined {date} · {posts} posts · {bookings} bookings",
+  "@memberActivity": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "posts": {
+        "type": "int"
+      },
+      "bookings": {
+        "type": "int"
+      }
+    }
+  },
+  "membersShown": "{count, plural, =1{1 member} other{{count} members}}",
+  "@membersShown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noHosts": "No hosts here yet.",
+  "ovAllMembers": "All members",
+  "ovHosts": "Hosts who posted",
+  "ovNewThisWeek": "New this week",
+  "reportsCount": "{count, plural, =1{1 report} other{{count} reports}}",
+  "@reportsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchHosts": "Search hosts",
+  "seeAll": "See all",
+  "showMemberCount": "Show member count in the app",
+  "showMemberCountHint": "Members see how many dentists and students are on DentPass. Turn on once the numbers look good."
 }

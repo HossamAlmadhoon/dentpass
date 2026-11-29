@@ -372,12 +372,18 @@ class Repo {
   }
 
   Future<AppSettings> settings() async {
-    final row = await db.from('app_settings').select('fee_percent, support_whatsapp, instapay_handle').single();
+    final row = await db.from('app_settings').select('fee_percent, support_whatsapp, instapay_handle, show_member_count').single();
     return AppSettings.fromMap(row);
   }
 
-  Future<void> saveSettings({required int feePercent, required String supportWhatsapp, String? dentpassInstapay}) async {
+  Future<void> saveSettings({
+    required int feePercent,
+    required String supportWhatsapp,
+    String? dentpassInstapay,
+    bool? showMemberCount,
+  }) async {
     await db.from('app_settings').update({
+      if (showMemberCount != null) 'show_member_count': showMemberCount,
       'fee_percent': feePercent,
       'support_whatsapp': supportWhatsapp.isEmpty ? null : supportWhatsapp,
       'instapay_handle': (dentpassInstapay ?? '').trim().isEmpty ? null : dentpassInstapay!.trim(),
@@ -503,6 +509,27 @@ class Repo {
     }
     final rows = await q.order('created_at', ascending: false).limit(200);
     return rows.map(Profile.fromMap).toList();
+  }
+
+  /// Admin list: members with their posts, bookings, rating and reports.
+  Future<List<AdminMember>> adminMembers({VerificationStatus? status, MemberRole? role, String? query}) async {
+    final rows = await db.rpc('admin_members', params: {
+      'p_status': status?.name,
+      'p_role': role?.name,
+      'p_query': query?.trim() ?? '',
+    }) as List;
+    return rows.map((r) => AdminMember.fromMap(r as Map<String, dynamic>)).toList();
+  }
+
+  // ---------------------------------------------------------------- community
+  Future<List<HostSummary>> hosts({String? area, String? query}) async {
+    final rows = await db.rpc('get_hosts', params: {'p_area': area, 'p_query': query?.trim() ?? ''}) as List;
+    return rows.map((r) => HostSummary.fromMap(r as Map<String, dynamic>)).toList();
+  }
+
+  Future<MemberCounts> memberCounts() async {
+    final data = await db.rpc('member_counts');
+    return MemberCounts(Map<String, dynamic>.from(data as Map));
   }
 
   Future<void> setMemberStatus(String userId, {required bool suspend, String? reason}) async {

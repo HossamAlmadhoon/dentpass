@@ -5,6 +5,7 @@ import 'package:dentpass/data/models.dart';
 import 'package:dentpass/data/repo.dart';
 import 'package:dentpass/screens/fees_screen.dart';
 import 'package:dentpass/screens/info_screens.dart';
+import 'package:dentpass/screens/member_screen.dart';
 import 'package:dentpass/l10n/app_localizations.dart';
 import 'package:dentpass/theme.dart';
 import 'package:dentpass/ui/format.dart';
@@ -213,10 +214,11 @@ class _Members extends StatefulWidget {
 
 class _MembersState extends State<_Members> {
   final _search = TextEditingController();
-  VerificationStatus _status = VerificationStatus.approved;
-  late Future<List<Profile>> _items = _fetch();
+  VerificationStatus? _status;
+  MemberRole? _role;
+  late Future<List<AdminMember>> _items = _fetch();
 
-  Future<List<Profile>> _fetch() => repo.members(status: _status, query: _search.text);
+  Future<List<AdminMember>> _fetch() => repo.adminMembers(status: _status, role: _role, query: _search.text);
 
   void _reload() => setState(() => _items = _fetch());
 
@@ -245,7 +247,8 @@ class _MembersState extends State<_Members> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final filters = {
+    final filters = <VerificationStatus?, String>{
+      null: t.allStatuses,
       VerificationStatus.approved: t.statusApproved,
       VerificationStatus.unverified: t.statusNotVerified,
       VerificationStatus.suspended: t.statusSuspended,
@@ -282,24 +285,61 @@ class _MembersState extends State<_Members> {
           ],
         ),
       ),
+      SizedBox(
+        height: 44,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          children: [
+            for (final r in <MemberRole?>[null, ...MemberRole.values])
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: ChoiceChip(
+                  label: Text(r == null ? t.allGroups : rolePlural(t, r)),
+                  selected: _role == r,
+                  onSelected: (_) {
+                    _role = r;
+                    _reload();
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
       Expanded(
-        child: FutureBuilder<List<Profile>>(
+        child: FutureBuilder<List<AdminMember>>(
           future: _items,
           builder: (context, snap) {
             if (snap.hasError) return ErrorView(error: snap.error!, onRetry: _reload);
             if (!snap.hasData) return const LoadingView();
             final items = snap.data!;
             if (items.isEmpty) return EmptyView(text: t.noMembers);
+            final header = Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+              child: Text(t.membersShown(items.length), style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+            );
             return RefreshIndicator(
               onRefresh: () async => _reload(),
               child: ListView.separated(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                itemCount: items.length,
-                separatorBuilder: (_, i) => const Divider(),
+                itemCount: items.length + 1,
+                separatorBuilder: (_, i) => i == 0 ? const SizedBox.shrink() : const Divider(),
                 itemBuilder: (context, i) {
-                  final p = items[i];
+                  if (i == 0) return header;
+                  final m = items[i - 1];
+                  final p = m.profile;
                   final canToggle = !p.isAdmin;
-                  return Padding(
+                  return InkWell(
+                    onTap: () async {
+                      final me = await repo.myProfile();
+                      if (context.mounted) {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => MemberScreen(userId: p.id, viewer: me)),
+                        );
+                      }
+                    },
+                    child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Row(children: [
                       Avatar(name: p.fullName, photoUrl: p.avatarPath == null ? null : repo.avatarUrl(p.avatarPath!), dark: false),
@@ -312,6 +352,22 @@ class _MembersState extends State<_Members> {
                             Text(p.phone!, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
                           if ((p.rejectionReason ?? '').isNotEmpty)
                             Text(p.rejectionReason!, style: const TextStyle(fontSize: 13, color: AppColors.danger)),
+                          const SizedBox(height: 4),
+                          Text(
+                            t.memberActivity(fullDate(context, m.joined), m.posts, m.bookings),
+                            style: const TextStyle(fontSize: 12.5, color: AppColors.body),
+                          ),
+                          Row(children: [
+                            if (m.reviews > 0 && m.rating != null) ...[
+                              const Icon(Icons.star_rounded, size: 15, color: Stars.gold),
+                              Text(' ${m.rating!.toStringAsFixed(1)} (${m.reviews})',
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                              const SizedBox(width: 10),
+                            ],
+                            if (m.reports > 0)
+                              Text(t.reportsCount(m.reports),
+                                  style: const TextStyle(fontSize: 12.5, color: AppColors.danger, fontWeight: FontWeight.w700)),
+                          ]),
                         ]),
                       ),
                       if (canToggle)
@@ -321,6 +377,7 @@ class _MembersState extends State<_Members> {
                           child: Text(p.status == VerificationStatus.suspended ? t.reinstate : t.suspend),
                         ),
                     ]),
+                  ),
                   );
                 },
               ),
@@ -425,6 +482,12 @@ class _OverviewState extends State<_Overview> {
         if (!snap.hasData) return const LoadingView();
         final o = snap.data!;
         final rows = [
+          (t.ovAllMembers, o.count('all_members')),
+          (t.groupDentists, o.count('dentists')),
+          (t.groupNurses, o.count('nurses')),
+          (t.groupStudents, o.count('students')),
+          (t.ovNewThisWeek, o.count('new_7d')),
+          (t.ovHosts, o.count('hosts')),
           (t.ovMembers, o.count('members')),
           (t.statusNotVerified, o.count('unverified')),
           (t.ovWaiting, o.count('waiting')),
@@ -572,10 +635,12 @@ class _SettingsState extends State<_Settings> {
   final _fee = TextEditingController();
   final _whatsapp = TextEditingController();
   final _instapay = TextEditingController();
+  bool _showCount = false;
   late final Future<AppSettings> _loaded = repo.settings().then((s) {
     _fee.text = '${s.feePercent}';
     _whatsapp.text = s.supportWhatsapp ?? '';
     _instapay.text = s.dentpassInstapay ?? '';
+    _showCount = s.showMemberCount;
     return s;
   });
   bool _busy = false;
@@ -597,7 +662,7 @@ class _SettingsState extends State<_Settings> {
     }
     setState(() => _busy = true);
     try {
-      await repo.saveSettings(feePercent: fee, supportWhatsapp: _whatsapp.text.trim(), dentpassInstapay: _instapay.text);
+      await repo.saveSettings(feePercent: fee, supportWhatsapp: _whatsapp.text.trim(), dentpassInstapay: _instapay.text, showMemberCount: _showCount);
       if (mounted) showMessage(context, t.settingsSaved);
     } catch (e) {
       if (mounted) showMessage(context, errorText(context, e));
@@ -621,6 +686,14 @@ class _SettingsState extends State<_Settings> {
               controller: _fee,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(labelText: t.feePercent, helperText: t.feePercentHelp, helperMaxLines: 3),
+            ),
+            const SizedBox(height: 4),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _showCount,
+              onChanged: (v) => setState(() => _showCount = v),
+              title: Text(t.showMemberCount, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(t.showMemberCountHint),
             ),
             const SizedBox(height: 12),
             TextField(

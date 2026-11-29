@@ -12,6 +12,7 @@ import 'package:dentpass/data/repo.dart';
 import 'package:dentpass/l10n/app_localizations.dart';
 import 'package:dentpass/screens/basic_details_screen.dart';
 import 'package:dentpass/screens/home_shell.dart';
+import 'package:dentpass/screens/hosts_screen.dart';
 import 'package:dentpass/screens/info_screens.dart';
 import 'package:dentpass/screens/manage_slot_screen.dart';
 import 'package:dentpass/screens/member_screen.dart';
@@ -209,6 +210,24 @@ class FakeRepo extends Repo {
       ];
 
   @override
+  Future<List<HostSummary>> hosts({String? area, String? query}) async => [
+        for (final (i, name, rating, n) in [
+          (1, 'د. أحمد منصور', 4.8, 12),
+          (2, 'د. هالة رضا', 4.9, 31),
+          (3, 'د. منى فتحي', 4.6, 5),
+          (4, 'د. كريم السيد', null, 0),
+        ])
+          HostSummary.fromMap({
+            'id': 'h$i', 'full_name': name, 'area': 'heliopolis', 'bio': 'استشاري زراعة وتجميل الأسنان.',
+            'member_since': '2026-08-01T00:00:00Z', 'rating': rating, 'reviews': n, 'hosted': n + 2, 'upcoming': i % 3,
+          }),
+      ];
+
+  @override
+  Future<MemberCounts> memberCounts() async =>
+      MemberCounts({'show': true, 'members': 214, 'dentists': 120, 'students': 61});
+
+  @override
   Future<void> markAllRead() async {}
 
   @override
@@ -349,5 +368,6 @@ void main() {
     await _show(t, '06_member', MemberScreen(userId: 'h1', viewer: _me()), height: 1400);
     await _show(t, '06_notifications', NotificationsScreen(profile: _me()));
     await _show(t, '06_tour', const WelcomeTour());
+    await _show(t, '06_hosts', HostsScreen(viewer: _me()));
   });
 }

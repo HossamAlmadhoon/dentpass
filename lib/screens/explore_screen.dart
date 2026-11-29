@@ -6,6 +6,7 @@ import 'package:dentpass/data/models.dart';
 import 'package:dentpass/data/repo.dart';
 import 'package:dentpass/l10n/app_localizations.dart';
 import 'package:dentpass/screens/home_header.dart';
+import 'package:dentpass/screens/hosts_screen.dart';
 import 'package:dentpass/screens/notifications_screen.dart';
 import 'package:dentpass/screens/slot_detail_screen.dart';
 import 'package:dentpass/screens/verify_gate.dart';
@@ -430,6 +431,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 HomeHeader(profile: widget.profile, refreshKey: _refreshKey),
                 VerifyBanner(profile: widget.profile, onChanged: widget.onProfileChanged ?? () {}),
                 const SizedBox(height: 8),
+                HostsStrip(profile: widget.profile, refreshKey: _refreshKey),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(t.exploreTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, height: 1.2)),

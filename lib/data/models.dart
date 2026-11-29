@@ -408,6 +408,88 @@ class Review {
 }
 
 /// Numbers on the admin overview.
+/// A host in the directory: a verified dentist who has posted.
+class HostSummary {
+  HostSummary({
+    required this.id,
+    required this.fullName,
+    required this.area,
+    required this.bio,
+    required this.avatarPath,
+    required this.memberSince,
+    required this.rating,
+    required this.reviews,
+    required this.hosted,
+    required this.upcoming,
+  });
+
+  final String id;
+  final String fullName;
+  final String area;
+  final String bio;
+  final String? avatarPath;
+  final DateTime memberSince;
+  final double? rating;
+  final int reviews;
+  final int hosted;
+
+  /// Open slots the viewer could book.
+  final int upcoming;
+
+  factory HostSummary.fromMap(Map<String, dynamic> m) => HostSummary(
+        id: m['id'] as String,
+        fullName: (m['full_name'] as String?) ?? '',
+        area: (m['area'] as String?) ?? '',
+        bio: (m['bio'] as String?) ?? '',
+        avatarPath: m['avatar_path'] as String?,
+        memberSince: _date(m['member_since']),
+        rating: m['rating'] == null ? null : (m['rating'] as num).toDouble(),
+        reviews: _int(m['reviews']),
+        hosted: _int(m['hosted']),
+        upcoming: _int(m['upcoming']),
+      );
+}
+
+/// How many people are on DentPass. [show] is the admin's switch for showing it in the app.
+class MemberCounts {
+  MemberCounts(this.values);
+  final Map<String, dynamic> values;
+
+  bool get show => values['show'] == true;
+  int count(String key) => _int(values[key]);
+}
+
+/// A member on the admin list, with what they've done.
+class AdminMember {
+  AdminMember({
+    required this.profile,
+    required this.joined,
+    required this.posts,
+    required this.bookings,
+    required this.rating,
+    required this.reviews,
+    required this.reports,
+  });
+
+  final Profile profile;
+  final DateTime joined;
+  final int posts;
+  final int bookings;
+  final double? rating;
+  final int reviews;
+  final int reports;
+
+  factory AdminMember.fromMap(Map<String, dynamic> m) => AdminMember(
+        profile: Profile.fromMap(m),
+        joined: _date(m['created_at']),
+        posts: _int(m['posts']),
+        bookings: _int(m['bookings']),
+        rating: m['rating'] == null ? null : (m['rating'] as num).toDouble(),
+        reviews: _int(m['reviews']),
+        reports: _int(m['reports']),
+      );
+}
+
 class AdminOverview {
   AdminOverview(this.values);
   final Map<String, dynamic> values;
@@ -560,7 +642,10 @@ class SlotAlert {
 }
 
 class AppSettings {
-  AppSettings({required this.feePercent, required this.supportWhatsapp, this.dentpassInstapay});
+  AppSettings({required this.feePercent, required this.supportWhatsapp, this.dentpassInstapay, this.showMemberCount = false});
+
+  /// Whether members see how many people are on DentPass.
+  final bool showMemberCount;
 
   /// DentPass's share of each accepted booking, paid by the host monthly. 0 during the pilot.
   final int feePercent;
@@ -573,6 +658,7 @@ class AppSettings {
         feePercent: _int(m['fee_percent']),
         supportWhatsapp: m['support_whatsapp'] as String?,
         dentpassInstapay: m['instapay_handle'] as String?,
+        showMemberCount: (m['show_member_count'] as bool?) ?? false,
       );
 }
 
