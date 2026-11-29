@@ -871,5 +871,7 @@
   "seeAll": "See all",
   "showMemberCount": "Show member count in the app",
   "showMemberCountHint": "Members see how many dentists and students are on DentPass. Turn on once the numbers look good.",
-  "slotsTitle": "Slots"
+  "slotsTitle": "Slots",
+  "instapayInvalid": "Use letters, numbers and @ . _ - only, with no spaces",
+  "errTooMany": "You've done this a lot today. Please try again tomorrow."
 }

@@ -139,6 +139,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               textDirection: TextDirection.ltr,
               maxLength: 60,
               decoration: InputDecoration(labelText: t.instapayLabel, hintText: t.instapayHint, helperText: t.instapayHelp),
+              validator: (v) => (v == null || v.trim().isEmpty || RegExp(r'^[A-Za-z0-9@._+-]{3,60}$').hasMatch(v.trim()))
+                    ? null
+                    : t.instapayInvalid,
             ),
             const SizedBox(height: 4),
             TextFormField(

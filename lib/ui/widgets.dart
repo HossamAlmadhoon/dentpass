@@ -28,6 +28,8 @@ String errorText(BuildContext context, Object e) {
   if (msg.contains('invalid login')) return t.wrongLogin;
   if (msg.contains('already registered') || msg.contains('already been registered')) return t.errEmailTaken;
   if (msg.contains('email not confirmed')) return t.errEmailNotConfirmed;
+  // Our own limits per person (posts, requests, reports, alerts) vs. the email service's limit
+  if (msg.contains('too many requests') || msg.contains('too many alerts')) return t.errTooMany;
   if (msg.contains('rate limit') || msg.contains('too many')) return t.errEmailLimit;
   if (msg.contains('sending') && msg.contains('email')) return t.errEmailSend;
   if (msg.contains('should be different')) return t.errSamePassword;

@@ -1,0 +1,64 @@
+# Every night: keeps the free Supabase project awake (it pauses after a quiet week), and,
+# once a BACKUP_PASSPHRASE secret exists, saves an encrypted copy of the database for 14 days.
+# Restore: download the file from this run, then
+#   openssl enc -d -aes-256-cbc -pbkdf2 -in dentpass-backup.tar.gz.enc -out backup.tar.gz -pass pass:YOUR_PASSPHRASE
+name: Nightly backup
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Test only: make the backup but do not keep it'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_REF: ezfhozjfegtcyrwmvqpc
+      SUPABASE_URL: https://ezfhozjfegtcyrwmvqpc.supabase.co
+      SUPABASE_KEY: sb_publishable_ly8qNNEONqmFxlj_nkfcGg_xtpn5SJe
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Keep the project awake
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$SUPABASE_URL/rest/v1/rpc/public_slot" \
+            -H "apikey: $SUPABASE_KEY" -H "Content-Type: application/json" \
+            -d '{"p_slot":"00000000-0000-0000-0000-000000000000"}')
+          echo "Database answered: $code"
+          [ "$code" = "200" ]
+
+      - uses: supabase/setup-cli@v1
+        if: env.BACKUP_PASSPHRASE != '' || env.DRY_RUN == 'true'
+        with: { version: 3.4.0 }
+
+      - name: Copy the database
+        if: env.BACKUP_PASSPHRASE != '' || env.DRY_RUN == 'true'
+        run: |
+          supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" >/dev/null
+          mkdir backup
+          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" -f backup/schema.sql
+          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --data-only --schema public,auth,storage -f backup/data.sql
+          ls -la backup
+          tar czf dentpass-backup.tar.gz backup
+          # In a test run the copy is locked with a random passphrase and thrown away
+          pass="${BACKUP_PASSPHRASE:-$(openssl rand -hex 32)}"
+          [ "$DRY_RUN" = "true" ] && pass="$(openssl rand -hex 32)"
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in dentpass-backup.tar.gz -out dentpass-backup.tar.gz.enc -pass "pass:$pass"
+          rm -rf backup dentpass-backup.tar.gz
+          echo "Encrypted backup: $(( $(stat -c%s dentpass-backup.tar.gz.enc) / 1024 )) KB"
+
+      - uses: actions/upload-artifact@v4
+        if: env.BACKUP_PASSPHRASE != '' && env.DRY_RUN != 'true'
+        with:
+          name: dentpass-backup-${{ github.run_id }}
+          path: dentpass-backup.tar.gz.enc
+          retention-days: 14
