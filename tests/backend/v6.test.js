@@ -60,7 +60,7 @@ test('Host fees', async () => {
   let row = ok(await service.from('bookings').select('fee_egp, price_egp').eq('id', free.id).single(), 'pilot booking');
   assert.equal(row.fee_egp, 0);
   assert.equal(row.price_egp, 1000, 'the guest pays the listed price');
-  await fails(host.c.rpc('mark_fees_paid', { p_month: month }), 'nothing owed', 'nothing to pay while free');
+  await fails(host.c.rpc('mark_fees_paid', { p_month: month }), 'month not over|nothing owed', 'nothing to pay while free');
 
   // Admin turns on a 5% host fee: only bookings accepted from now on owe it
   ok(await admin.c.from('app_settings').update({ fee_percent: 5, instapay_handle: 'dentpass@instapay' }).eq('id', true), 'admin sets fee');
@@ -89,17 +89,22 @@ test('Host fees', async () => {
     const again = ok(await service.from('bookings').select('id').eq('slot_id', s.id).eq('user_id', b.id).single(), 'find');
     ok(await host.c.rpc('respond_booking', { p_booking: again.id, p_accept: true }), 'accept again');
 
+    // A month is paid once it's over: the session took place last month
+    await fails(host.c.rpc('mark_fees_paid', { p_month: month }), 'month not over', 'not during the month');
+    const past = new Date(Date.now() - 40 * 864e5);
+    ok(await service.from('slots').update({ starts_at: past.toISOString(), ends_at: new Date(past.getTime() + 2 * 36e5).toISOString() }).eq('id', s.id), 'it took place last month');
+    const paidMonth = monthOf(past.toISOString());
     // Host marks the month paid; admin sees it and confirms
-    ok(await host.c.rpc('mark_fees_paid', { p_month: month }), 'host pays');
+    ok(await host.c.rpc('mark_fees_paid', { p_month: paidMonth }), 'host pays');
     await fails(a.c.rpc('admin_fees'), 'admins only', 'members cannot see all fees');
     const list = ok(await admin.c.rpc('admin_fees'), 'admin list').filter((r) => r.host_id === host.id);
     assert.equal(list.length, 1);
     assert.equal(list[0].fee_egp, 50);
     assert.ok(list[0].host_paid_at);
     assert.equal(list[0].confirmed_at, null);
-    await fails(host.c.rpc('confirm_fees', { p_host: host.id, p_month: month }), 'admins only', 'hosts cannot confirm');
-    ok(await admin.c.rpc('confirm_fees', { p_host: host.id, p_month: month }), 'admin confirms');
-    stmt = ok(await host.c.rpc('host_statement'), 'statement after confirm').find((m) => m.month === month);
+    await fails(host.c.rpc('confirm_fees', { p_host: host.id, p_month: paidMonth }), 'admins only', 'hosts cannot confirm');
+    ok(await admin.c.rpc('confirm_fees', { p_host: host.id, p_month: paidMonth }), 'admin confirms');
+    stmt = ok(await host.c.rpc('host_statement'), 'statement after confirm').find((m) => m.month === paidMonth);
     assert.ok(stmt.confirmed_at);
     const others = ok(await a.c.from('fee_settlements').select('*'), 'other members see no settlements');
     assert.equal(others.length, 0);
