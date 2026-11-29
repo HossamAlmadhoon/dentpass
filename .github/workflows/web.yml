@@ -140,6 +140,8 @@ jobs:
         run: |
           eval "$(supabase status -o env)"
           export API_URL ANON_KEY SERVICE_ROLE_KEY PUBLISHABLE_KEY SECRET_KEY
+          # The throwaway database has a test payment gateway "set up", so held payments can be switched on
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "insert into private.config (key, value) values ('payments_provider', 'test'), ('payments_ready', 'yes') on conflict (key) do update set value = excluded.value"
           cd tests/backend
           npm install --no-audit --no-fund
           npm test
@@ -148,8 +150,8 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Check the notification sender compiles
-        run: deno check supabase/functions/send-push/index.ts
+      - name: Check the edge functions compile
+        run: deno check supabase/functions/send-push/index.ts supabase/functions/payments/index.ts
 
   # Brings the live Supabase project up to date: database updates, the notification
   # sender and its keys. Needs the SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD secrets.
@@ -198,6 +200,11 @@ jobs:
 
       - name: Install the notification sender
         run: supabase functions deploy send-push --remote="$PROJECT_REF" --no-verify-jwt --use-api --yes
+
+      # Checks sign-ins and gateway signatures itself (gateways can't send a Supabase sign-in).
+      # Stays inert until a gateway is configured and an admin switches held payments on.
+      - name: Install the payments function
+        run: supabase functions deploy payments --remote="$PROJECT_REF" --no-verify-jwt --use-api --yes
 
   deploy:
     needs: [build, backend, supabase]
