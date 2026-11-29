@@ -45,6 +45,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         'new_slot' => t.nNewSlot(n.slotTitle),
         'report_received' => t.nReport,
         'booking_paid' => t.nPaid(n.slotTitle),
+        'booking_expired' => t.nExpired(n.slotTitle),
         _ => n.type,
       };
 
@@ -56,6 +57,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         'booking_requested' => (Icons.inbox_outlined, AppColors.amber, AppColors.amberTint),
         'booking_declined' || 'booking_cancelled' || 'slot_cancelled' || 'verification_rejected' || 'account_suspended' =>
           (Icons.cancel_outlined, AppColors.danger, AppColors.dangerTint),
+        'booking_expired' => (Icons.timer_off_outlined, AppColors.body, AppColors.track),
         'reminder' || 'host_reminder' => (Icons.alarm_rounded, AppColors.blue, AppColors.blueTint),
         'slot_updated' => (Icons.edit_calendar_outlined, AppColors.blue, AppColors.blueTint),
         'review_received' => (Icons.star_rounded, Stars.gold, AppColors.amberTint),

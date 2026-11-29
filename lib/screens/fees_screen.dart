@@ -31,6 +31,12 @@ class _FeesScreenState extends State<FeesScreen> {
 
   void _reload() => setState(() => _data = _fetch());
 
+  /// A month's total is final once it's over; only then can it be paid.
+  bool _isPast(DateTime month) {
+    final now = DateTime.now().toUtc().add(const Duration(hours: 2)); // Cairo
+    return month.isBefore(DateTime(now.year, now.month));
+  }
+
   Future<void> _markPaid(FeeMonth m) async {
     final t = AppLocalizations.of(context);
     if (!await confirmAction(context, title: t.markPaidQuestion, action: t.markPaid)) return;
@@ -91,7 +97,11 @@ class _FeesScreenState extends State<FeesScreen> {
                       const SizedBox(height: 2),
                       Text(t.feesOwed(priceText(context, m.feeEgp)),
                           style: const TextStyle(fontWeight: FontWeight.w700)),
-                      if (m.owes && m.hostPaidAt == null) ...[
+                      if (m.owes && m.hostPaidAt == null && !_isPast(m.month)) ...[
+                        const SizedBox(height: 8),
+                        Text(t.feesAfterMonth, style: const TextStyle(color: AppColors.muted)),
+                      ],
+                      if (m.owes && m.hostPaidAt == null && _isPast(m.month)) ...[
                         const SizedBox(height: 12),
                         if (instapay.isNotEmpty)
                           Material(

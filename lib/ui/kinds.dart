@@ -73,4 +73,5 @@ String statusName(AppLocalizations t, BookingStatus s) => switch (s) {
       BookingStatus.accepted => t.statusAccepted,
       BookingStatus.declined => t.statusDeclined,
       BookingStatus.cancelled => t.statusCancelled,
+      BookingStatus.expired => t.statusExpired,
     };

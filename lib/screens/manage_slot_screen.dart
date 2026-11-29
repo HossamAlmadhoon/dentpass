@@ -123,6 +123,8 @@ class _ManageSlotScreenState extends State<ManageSlotScreen> {
                     _ => _delete(slot),
                   },
                   itemBuilder: (_) => [
+                    // After it starts the details are fixed; a slot that took place stays on record
+                    if (!slot.hasStarted)
                     PopupMenuItem(
                       value: 'edit',
                       child: ListTile(leading: const Icon(Icons.edit_outlined), title: Text(t.editSlot)),
@@ -131,6 +133,7 @@ class _ManageSlotScreenState extends State<ManageSlotScreen> {
                       value: 'copy',
                       child: ListTile(leading: const Icon(Icons.copy_all_outlined), title: Text(t.duplicate)),
                     ),
+                    if (!slot.hasStarted) ...[
                     const PopupMenuDivider(),
                     PopupMenuItem(
                       value: 'delete',
@@ -139,6 +142,7 @@ class _ManageSlotScreenState extends State<ManageSlotScreen> {
                         title: Text(t.deleteSlot, style: const TextStyle(color: AppColors.danger)),
                       ),
                     ),
+                    ],
                   ],
                 ),
             ],
@@ -192,6 +196,7 @@ class _ManageSlotScreenState extends State<ManageSlotScreen> {
                     _RequestTile(
                       request: r,
                       slotEnded: slot.hasEnded,
+                      slotStarted: slot.hasStarted,
                       busy: _busyId == r.id,
                       onAccept: () => _respond(r, true),
                       onDecline: () => _respond(r, false),
@@ -217,6 +222,7 @@ class _RequestTile extends StatelessWidget {
   const _RequestTile({
     required this.request,
     required this.slotEnded,
+    this.slotStarted = false,
     required this.busy,
     required this.onAccept,
     required this.onDecline,
@@ -225,6 +231,9 @@ class _RequestTile extends StatelessWidget {
   });
   final SlotRequest request;
   final bool slotEnded;
+
+  /// Requests can't be answered once the slot has begun (unanswered ones expire).
+  final bool slotStarted;
   final bool busy;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
@@ -290,7 +299,7 @@ class _RequestTile extends StatelessWidget {
           const SizedBox(height: 10),
           Text(r.message, style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.body)),
         ],
-        if (r.status == BookingStatus.pending && !slotEnded) ...[
+        if (r.status == BookingStatus.pending && !slotStarted) ...[
           const SizedBox(height: 12),
           Row(children: [
             Expanded(child: FilledButton(onPressed: busy ? null : onAccept, child: Text(t.accept))),

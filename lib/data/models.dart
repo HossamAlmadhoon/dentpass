@@ -1,6 +1,7 @@
 enum SlotKind { observe, course, rent, cover }
 
-enum BookingStatus { pending, accepted, declined, cancelled }
+/// expired: nobody answered before the slot began.
+enum BookingStatus { pending, accepted, declined, cancelled, expired }
 
 enum VerificationStatus { unverified, pending, approved, rejected, suspended }
 
@@ -151,6 +152,9 @@ class Slot {
 
   bool get hasLocation => lat != null && lng != null;
   bool get hasEnded => endsAt.isBefore(DateTime.now());
+
+  /// Once started, bookings can't be answered or cancelled and the details are fixed.
+  bool get hasStarted => !startsAt.isAfter(DateTime.now());
 
   int get placesLeft => (capacity - taken).clamp(0, capacity);
   bool get isFull => kind != SlotKind.cover && placesLeft == 0;

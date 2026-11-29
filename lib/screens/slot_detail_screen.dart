@@ -357,11 +357,14 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
           const SizedBox(height: 6),
           Text(t.pendingHint, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.body, fontSize: 13)),
         ],
-        const SizedBox(height: 10),
-        OutlinedButton(
-          onPressed: _busy ? null : () => _cancel(booking, slot.kind),
-          child: Text(slot.kind == SlotKind.cover ? t.cancelOffer : t.cancelBooking),
-        ),
+        // Once it has started it can't be cancelled (it happened, or the request expires)
+        if (!slot.hasStarted) ...[
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: _busy ? null : () => _cancel(booking, slot.kind),
+            child: Text(slot.kind == SlotKind.cover ? t.cancelOffer : t.cancelBooking),
+          ),
+        ],
       ]);
     }
     final roleMismatch = !slot.isOpenTo(widget.profile.role);

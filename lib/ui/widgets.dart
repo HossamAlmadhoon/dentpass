@@ -34,6 +34,13 @@ String errorText(BuildContext context, Object e) {
   if (msg.contains('sending') && msg.contains('email')) return t.errEmailSend;
   if (msg.contains('should be different')) return t.errSamePassword;
   if (msg.contains('capacity below accepted')) return t.errCapacityBelowAccepted;
+  if (msg.contains('already started')) return t.errAlreadyStarted;
+  if (msg.contains('slot already happened')) return t.errSlotHappened;
+  if (msg.contains('time in the past')) return t.errTimeInPast;
+  if (msg.contains('month not over')) return t.errMonthNotOver;
+  if (msg.contains('already answered') || msg.contains('cannot cancel') || msg.contains('invalid status change')) {
+    return t.errChangedMeanwhile;
+  }
   if (msg.contains('not finished')) return t.errNotFinished;
   if (e is StorageException) return '${t.errUpload}\n($raw)';
   if (e is AuthRetryableFetchException || msg.contains('failed to fetch') || msg.contains('socket')) {
@@ -125,7 +132,7 @@ class StatusChip extends StatelessWidget {
       BookingStatus.pending => (AppColors.amberTint, AppColors.amber),
       BookingStatus.accepted => (AppColors.nileTint, AppColors.nile),
       BookingStatus.declined => (AppColors.dangerTint, AppColors.danger),
-      BookingStatus.cancelled => (AppColors.track, AppColors.body),
+      BookingStatus.cancelled || BookingStatus.expired => (AppColors.track, AppColors.body),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

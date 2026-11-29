@@ -873,5 +873,20 @@
   "showMemberCountHint": "Members see how many dentists and students are on DentPass. Turn on once the numbers look good.",
   "slotsTitle": "Slots",
   "instapayInvalid": "Use letters, numbers and @ . _ - only, with no spaces",
-  "errTooMany": "You've done this a lot today. Please try again tomorrow."
+  "errTooMany": "You've done this a lot today. Please try again tomorrow.",
+  "statusExpired": "Expired",
+  "nExpired": "\"{title}\" started before the host answered your request",
+  "errAlreadyStarted": "This has already started, so it can't be changed now.",
+  "errSlotHappened": "This slot took place with people booked, so it stays on record.",
+  "errTimeInPast": "Pick a time in the future.",
+  "errMonthNotOver": "You can pay this month's fees once the month is over.",
+  "errChangedMeanwhile": "This changed in the meantime. Pull down to refresh.",
+  "feesAfterMonth": "Due once the month is over.",
+  "@nExpired": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }
