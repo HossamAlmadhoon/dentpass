@@ -1475,9 +1475,8 @@
   "orWithEmail": "or with email",
   "showPassword": "Show password",
   "hidePassword": "Hide password",
-  "welcomeTitle": "Every chair, course and case, one pass away.",
-  "welcomeStart": "Swipe to start",
-  "welcomeChip": "Hosts checked by our team",
+  "welcomeTitle": "Chairs, courses, cases and cover, all in one place.",
+  "welcomeStart": "Get started",
   "stepRequest": "Requested",
   "stepAccepted": "Accepted",
   "stepPay": "Paid",
@@ -1485,5 +1484,6 @@
   "stepRate": "Rate",
   "nextPay": "Next: send the payment shown below.",
   "nextCheckIn": "Next: show your check-in code to the host when you arrive.",
-  "nextRate": "Next: rate how it went."
+  "nextRate": "Next: rate how it went.",
+  "welcomeSceneLabel": "A dental clinic coming together: a chair, a lamp, a tray, a student and a dentist"
 }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:dentpass/data/models.dart';
 import 'package:dentpass/l10n/app_localizations.dart';
-import 'package:dentpass/theme.dart';
 
 class KindStyle {
   const KindStyle(this.tint, this.ink, this.icon, this.art);
@@ -10,15 +9,15 @@ class KindStyle {
   final Color ink;
   final IconData icon;
 
-  /// The kind's artwork (assets/art), shown when a slot has no photos.
+  /// The kind's picture from the clinic illustration (assets/art), shown when a slot has no photos.
   final String art;
 }
 
 KindStyle kindStyle(SlotKind k) => switch (k) {
-      SlotKind.observe => const KindStyle(AppColors.studio, AppColors.ink, Icons.visibility_outlined, 'assets/art/observe.png'),
-      SlotKind.course => const KindStyle(AppColors.studio, AppColors.ink, Icons.school_outlined, 'assets/art/course.png'),
-      SlotKind.rent => const KindStyle(AppColors.studio, AppColors.ink, Icons.chair_outlined, 'assets/art/rent.png'),
-      SlotKind.cover => const KindStyle(AppColors.studio, AppColors.ink, Icons.swap_horiz, 'assets/art/cover.png'),
+      SlotKind.observe => const KindStyle(Color(0xFFDDF4F1), Color(0xFF0E6F69), Icons.visibility_outlined, 'assets/art/kind_observe.png'),
+      SlotKind.course => const KindStyle(Color(0xFFECEBFD), Color(0xFF4B45C6), Icons.school_outlined, 'assets/art/kind_course.png'),
+      SlotKind.rent => const KindStyle(Color(0xFFFFF4D6), Color(0xFF8A5A00), Icons.event_seat_outlined, 'assets/art/kind_rent.png'),
+      SlotKind.cover => const KindStyle(Color(0xFFFCE4EA), Color(0xFFB23A57), Icons.swap_horiz, 'assets/art/kind_cover.png'),
     };
 
 String kindName(AppLocalizations t, SlotKind k) => switch (k) {

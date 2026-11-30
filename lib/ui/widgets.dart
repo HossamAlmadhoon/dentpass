@@ -119,7 +119,7 @@ class ErrorView extends StatelessWidget {
 }
 
 class EmptyView extends StatelessWidget {
-  const EmptyView({super.key, required this.text, this.actionLabel, this.onAction, this.art = 'assets/art/observe.png'});
+  const EmptyView({super.key, required this.text, this.actionLabel, this.onAction, this.art = 'assets/art/kind_rent.png'});
   final String text;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -135,11 +135,11 @@ class EmptyView extends StatelessWidget {
         children: [
           if (art != null) ...[
             Container(
-              width: 132,
-              height: 132,
-              decoration: const BoxDecoration(color: AppColors.studio, shape: BoxShape.circle),
-              padding: const EdgeInsets.all(18),
-              child: Image.asset(art!),
+              width: 150,
+              height: 150,
+              decoration: const BoxDecoration(color: AppColors.gloveTint, shape: BoxShape.circle),
+              padding: const EdgeInsets.all(16),
+              child: Image.asset(art!, excludeFromSemantics: true),
             ),
             const SizedBox(height: 18),
           ],
@@ -236,7 +236,7 @@ String priceText(BuildContext context, int amount) {
   return amount == 0 ? t.free : t.priceEgp(money(context, amount));
 }
 
-/// A slot's picture: the host's first photo, or the artwork for its kind on the studio grey.
+/// A slot's picture: the host's first photo, or the kind's scene from the clinic on its soft colour.
 class SlotMedia extends StatelessWidget {
   const SlotMedia({super.key, required this.slot, this.radius = 22, this.artScale = 0.78});
   final Slot slot;
@@ -248,8 +248,9 @@ class SlotMedia extends StatelessWidget {
     final ks = kindStyle(slot.kind);
     final art = LayoutBuilder(
       builder: (context, c) => Container(
-        color: AppColors.studio,
-        alignment: Alignment.center,
+        color: ks.tint,
+        alignment: AlignmentDirectional.bottomEnd,
+        padding: EdgeInsets.all(c.maxHeight * 0.06),
         child: Image.asset(ks.art, height: c.maxHeight * artScale, fit: BoxFit.contain, gaplessPlayback: true),
       ),
     );
@@ -276,7 +277,7 @@ class GlassTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
-          color: dark ? AppColors.ink : Colors.white.withValues(alpha: 0.9),
+          color: dark ? AppColors.glove : Colors.white.withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(999),
         ),
         child: DefaultTextStyle.merge(
@@ -353,7 +354,7 @@ class SlotCard extends StatelessWidget {
                     bottom: 12,
                     start: 12,
                     child: GlassTag(dark: true, child: Text('${time(context, slot.startsAt)}  ${availabilityText(t, slot)}',
-                        style: TextStyle(color: few ? AppColors.mint : Colors.white))),
+                        style: TextStyle(color: few ? AppColors.lamp : Colors.white))),
                   ),
                 ]),
               ),
@@ -616,8 +617,8 @@ class Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     return CircleAvatar(
       radius: radius,
-      backgroundColor: dark ? AppColors.ink : AppColors.nileTint,
-      foregroundColor: dark ? Colors.white : AppColors.nile,
+      backgroundColor: dark ? AppColors.glove : AppColors.gloveTint,
+      foregroundColor: dark ? Colors.white : AppColors.glove,
       foregroundImage: photoUrl == null ? null : NetworkImage(photoUrl!),
       child: Text(initials(name), style: TextStyle(fontSize: radius * 0.7, fontWeight: FontWeight.w700)),
     );
@@ -835,7 +836,7 @@ class RoundButton extends StatelessWidget {
         button: true,
         label: tooltip,
         child: Material(
-          color: dark ? AppColors.ink : Colors.white,
+          color: dark ? AppColors.glove : Colors.white,
           shape: const CircleBorder(),
           elevation: dark ? 0 : 0,
           child: InkWell(
@@ -848,7 +849,7 @@ class RoundButton extends StatelessWidget {
               child: Stack(alignment: Alignment.center, children: [
                 Badge(
                   isLabelVisible: badge > 0,
-                  backgroundColor: AppColors.mint,
+                  backgroundColor: AppColors.lamp,
                   textColor: AppColors.ink,
                   label: Text('$badge'),
                   child: Icon(icon, size: 22, color: dark ? Colors.white : AppColors.ink),
@@ -968,7 +969,7 @@ class _SwipeToStartState extends State<SwipeToStart> with TickerProviderStateMix
           return Container(
             height: 66,
             decoration: BoxDecoration(
-              color: widget.light ? Colors.white.withValues(alpha: 0.12) : AppColors.ink,
+              color: widget.light ? Colors.white.withValues(alpha: 0.12) : AppColors.glove,
               borderRadius: BorderRadius.circular(999),
               border: widget.light ? Border.all(color: Colors.white.withValues(alpha: 0.2)) : null,
             ),
@@ -1023,22 +1024,22 @@ class StepTracker extends StatelessWidget {
         Expanded(
           child: Column(children: [
             Row(children: [
-              Expanded(child: Container(height: 3, color: i == 0 ? Colors.transparent : (i <= current ? AppColors.ink : AppColors.track))),
+              Expanded(child: Container(height: 3, color: i == 0 ? Colors.transparent : (i <= current ? AppColors.glove : AppColors.track))),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 width: 26,
                 height: 26,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: i < current ? AppColors.ink : (i == current ? AppColors.mint : AppColors.track),
-                  border: i == current ? Border.all(color: AppColors.ink, width: 2) : null,
+                  color: i < current ? AppColors.glove : (i == current ? AppColors.lamp : AppColors.track),
+                  border: i == current ? Border.all(color: AppColors.glove, width: 2) : null,
                 ),
                 child: i < current ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
               ),
               Expanded(
                   child: Container(
                       height: 3,
-                      color: i == steps.length - 1 ? Colors.transparent : (i < current ? AppColors.ink : AppColors.track))),
+                      color: i == steps.length - 1 ? Colors.transparent : (i < current ? AppColors.glove : AppColors.track))),
             ]),
             const SizedBox(height: 6),
             Text(steps[i],

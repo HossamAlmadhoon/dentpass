@@ -1,8 +1,0 @@
-<filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
-<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
-<radialGradient id="enamel" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#EEF2F5"/><stop offset="1" stop-color="#C7D1D9"/></radialGradient>
-<linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9AF7DD"/><stop offset="1" stop-color="#21C495"/></linearGradient>
-<linearGradient id="mintDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3BDDB0"/><stop offset="1" stop-color="#119C76"/></linearGradient>
-<linearGradient id="ink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A4652"/><stop offset="1" stop-color="#0F1419"/></linearGradient>
-<radialGradient id="glass" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset=".6" stop-color="#E4FBF4" stop-opacity=".55"/><stop offset="1" stop-color="#BDEFE0" stop-opacity=".5"/></radialGradient>
-<linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DDE4EA"/></linearGradient>

@@ -1,34 +1,44 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-/// DentPass "Enamel": ice white, near-black ink and one fresh mint accent.
+/// DentPass "Porcelain": light porcelain rooms, glove indigo for what you can press,
+/// scrub teal for good news and lamp yellow for light. Each kind of slot has its own soft colour.
 class AppColors {
-  static const ground = Color(0xFFF5F7F8);
-  static const studio = Color(0xFFECF0F3); // behind artwork and photos
-  static const ink = Color(0xFF0F1419);
-  static const body = Color(0xFF3B4650);
-  static const muted = Color(0xFF5E6A75);
-  static const line = Color(0xFFE3E8EC);
-  static const field = Color(0xFFD5DCE2);
-  static const track = Color(0xFFE4EAEE);
+  static const ground = Color(0xFFF6F7FB); // page background: porcelain
+  static const studio = Color(0xFFEEF0F8); // quiet fills, behind artwork
+  static const ink = Color(0xFF1B1D2A); // text
+  static const body = Color(0xFF454A5E);
+  static const muted = Color(0xFF6A7086);
+  static const line = Color(0xFFE5E7F0);
+  static const field = Color(0xFFD4D7E4);
+  static const track = Color(0xFFE7E9F2);
 
-  /// The accent: fills, selected chips, the active tab. Always with ink text on top.
-  static const mint = Color(0xFF5BF0C6);
+  /// Glove indigo: buttons, the open tab, selected things.
+  static const glove = Color(0xFF4B45C6);
+  static const gloveTint = Color(0xFFECEBFD);
 
-  /// Positive text and icons on white (accepted, paid, checked in). Readable mint.
-  static const nile = Color(0xFF0B7A5C);
-  static const nileTint = Color(0xFFDDFBF1);
-  static const blue = Color(0xFF2B4C7E);
-  static const blueTint = Color(0xFFE3EAF5);
-  static const amber = Color(0xFF7A4A0A);
-  static const amberTint = Color(0xFFF8EBD3);
+  /// Lamp yellow: highlights and the light of the clinic. Always with ink text on it.
+  static const lamp = Color(0xFFFFCB57);
+  static const lampTint = Color(0xFFFFF4D6);
+
+  /// Kept name for "good news" colour (accepted, paid, checked in): scrub teal.
+  static const nile = Color(0xFF0E8A82);
+  static const nileTint = Color(0xFFDDF4F1);
+
+  /// Earlier name for the accent; now the lamp yellow.
+  static const mint = lamp;
+  static const blue = Color(0xFF3B4FA8);
+  static const blueTint = Color(0xFFE5E9FA);
+  static const amber = Color(0xFF8A5A00);
+  static const amberTint = Color(0xFFFFF0CC);
+  static const coral = Color(0xFFD84C6A);
+  static const coralTint = Color(0xFFFCE4EA);
   static const danger = Color(0xFFB3261E);
   static const dangerTint = Color(0xFFFBE3E1);
 }
 
 /// Soft shadow used under floating cards and buttons.
-const softShadow = [BoxShadow(color: Color(0x140F1419), blurRadius: 30, offset: Offset(0, 14))];
-const lightShadow = [BoxShadow(color: Color(0x0D0F1419), blurRadius: 16, offset: Offset(0, 6))];
+const softShadow = [BoxShadow(color: Color(0x1A3A3F8F), blurRadius: 30, offset: Offset(0, 12))];
+const lightShadow = [BoxShadow(color: Color(0x123A3F8F), blurRadius: 18, offset: Offset(0, 6))];
 
 /// Pages fade and drift a little in the reading direction, rather than sliding in whole.
 class SoftPageTransitions extends PageTransitionsBuilder {
@@ -58,10 +68,10 @@ ThemeData buildTheme({String? fontFamily}) {
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.mint,
-      primary: AppColors.ink,
+      seedColor: AppColors.glove,
+      primary: AppColors.glove,
       onPrimary: Colors.white,
-      secondary: AppColors.mint,
+      secondary: AppColors.lamp,
       onSecondary: AppColors.ink,
       surface: AppColors.ground,
       error: AppColors.danger,
@@ -69,11 +79,8 @@ ThemeData buildTheme({String? fontFamily}) {
     scaffoldBackgroundColor: AppColors.ground,
   );
 
-  // Alexandria: a modern geometric face that covers Arabic and Latin alike.
-  final text = (fontFamily != null
-          ? base.textTheme.apply(fontFamily: fontFamily)
-          : GoogleFonts.alexandriaTextTheme(base.textTheme))
-      .apply(bodyColor: AppColors.ink, displayColor: AppColors.ink);
+  // Readex Pro: made for easy reading, with Arabic and Latin drawn to match.
+  final text = base.textTheme.apply(fontFamily: fontFamily ?? 'Readex', bodyColor: AppColors.ink, displayColor: AppColors.ink);
 
   OutlineInputBorder border(Color c, double w) => OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
@@ -97,7 +104,7 @@ ThemeData buildTheme({String? fontFamily}) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: text.titleLarge!.copyWith(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.ink),
+      titleTextStyle: text.titleLarge!.copyWith(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.ink),
     ),
     // Back buttons everywhere are the same white circle
     actionIconTheme: ActionIconThemeData(
@@ -110,19 +117,19 @@ ThemeData buildTheme({String? fontFamily}) {
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       border: border(AppColors.line, 1.5),
       enabledBorder: border(AppColors.line, 1.5),
-      focusedBorder: border(AppColors.ink, 2),
+      focusedBorder: border(AppColors.glove, 2),
       errorBorder: border(AppColors.danger, 1.5),
       focusedErrorBorder: border(AppColors.danger, 2),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.ink,
+        backgroundColor: AppColors.glove,
         foregroundColor: Colors.white,
         disabledBackgroundColor: AppColors.track,
         minimumSize: const Size.fromHeight(56),
         shape: pill,
         // Built from the text theme so button labels keep the app's typeface
-        textStyle: text.labelLarge!.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+        textStyle: text.labelLarge!.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -132,28 +139,33 @@ ThemeData buildTheme({String? fontFamily}) {
         backgroundColor: Colors.white,
         side: const BorderSide(color: AppColors.field, width: 1.5),
         shape: pill,
-        textStyle: text.labelLarge!.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+        textStyle: text.labelLarge!.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.ink,
-        textStyle: text.labelLarge!.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+        foregroundColor: AppColors.glove,
+        textStyle: text.labelLarge!.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: Colors.white,
-      selectedColor: AppColors.mint,
-      side: BorderSide.none,
+      selectedColor: AppColors.gloveTint,
+      side: WidgetStateBorderSide.resolveWith(
+          (s) => BorderSide(color: s.contains(WidgetState.selected) ? AppColors.glove : AppColors.line)),
       shape: pill,
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      labelStyle: text.labelLarge!.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.ink),
+      labelStyle: WidgetStateTextStyle.resolveWith((s) => text.labelLarge!.copyWith(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: s.contains(WidgetState.selected) ? AppColors.glove : AppColors.ink,
+          )),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         backgroundColor: Colors.white,
-        selectedBackgroundColor: AppColors.ink,
+        selectedBackgroundColor: AppColors.glove,
         selectedForegroundColor: Colors.white,
         foregroundColor: AppColors.ink,
         side: const BorderSide(color: AppColors.line),
@@ -162,21 +174,21 @@ ThemeData buildTheme({String? fontFamily}) {
       ),
     ),
     switchTheme: SwitchThemeData(
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.ink : AppColors.track),
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.mint : Colors.white),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.glove : AppColors.track),
+      thumbColor: const WidgetStatePropertyAll(Colors.white),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.ink, linearTrackColor: AppColors.track),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.glove, linearTrackColor: AppColors.track),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: AppColors.ground,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       showDragHandle: true,
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
     ),
-    navigationBarTheme: const NavigationBarThemeData(backgroundColor: Colors.white, indicatorColor: AppColors.mint),
+    navigationBarTheme: const NavigationBarThemeData(backgroundColor: Colors.white, indicatorColor: AppColors.gloveTint),
     dividerTheme: const DividerThemeData(color: AppColors.line, thickness: 1, space: 1),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

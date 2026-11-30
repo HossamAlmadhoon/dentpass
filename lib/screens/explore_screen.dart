@@ -468,7 +468,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 top,
                 const SizedBox(height: 18),
                 Text(t.exploreHeadline,
-                    style: const TextStyle(fontSize: 34, height: 1.3, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                    style: const TextStyle(fontSize: 28, height: 1.4, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 18),
                 _filters(t),
                 const SizedBox(height: 18),

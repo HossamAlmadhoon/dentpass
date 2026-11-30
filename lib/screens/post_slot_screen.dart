@@ -528,7 +528,7 @@ class _KindOption extends StatelessWidget {
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOut,
         decoration: BoxDecoration(
-          color: selected ? AppColors.ink : Colors.white,
+          color: selected ? AppColors.glove : Colors.white,
           borderRadius: BorderRadius.circular(26),
         ),
         child: Material(
@@ -544,7 +544,7 @@ class _KindOption extends StatelessWidget {
                     Positioned.fill(
                       child: Container(
                         decoration: BoxDecoration(
-                          color: selected ? const Color(0xFF1E262D) : AppColors.studio,
+                          color: selected ? Colors.white : ks.tint,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         padding: const EdgeInsets.all(10),
@@ -563,7 +563,7 @@ class _KindOption extends StatelessWidget {
                         child: Container(
                           width: 26,
                           height: 26,
-                          decoration: const BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
+                          decoration: const BoxDecoration(color: AppColors.lamp, shape: BoxShape.circle),
                           child: const Icon(Icons.check_rounded, size: 17, color: AppColors.ink),
                         ),
                       ),
@@ -575,13 +575,13 @@ class _KindOption extends StatelessWidget {
                     Text(kindName(t, kind),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.ink)),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: selected ? Colors.white : AppColors.ink)),
                     const SizedBox(height: 2),
                     Text(kindLine(t, kind),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 12, height: 1.35, color: selected ? const Color(0xFFB9C4CD) : AppColors.muted)),
+                            fontSize: 12, height: 1.4, color: selected ? const Color(0xFFDCDAFB) : AppColors.muted)),
                   ]),
                 ),
               ]),

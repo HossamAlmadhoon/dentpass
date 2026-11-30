@@ -151,7 +151,7 @@ class _NextSlotCard extends StatelessWidget {
             : _relativeDay(context, next.startsAt);
 
     return Material(
-      color: AppColors.ink,
+      color: AppColors.glove,
       borderRadius: BorderRadius.circular(28),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -159,11 +159,14 @@ class _NextSlotCard extends StatelessWidget {
         child: Stack(children: [
           // The kind's figure peeks in from the corner
           PositionedDirectional(
-            end: -18,
-            top: -10,
-            child: Opacity(
-              opacity: .9,
-              child: Image.asset(ks.art, width: 120, height: 120, fit: BoxFit.contain, excludeFromSemantics: true),
+            end: -16,
+            top: -16,
+            child: Container(
+              width: 124,
+              height: 124,
+              padding: const EdgeInsets.fromLTRB(16, 22, 22, 16),
+              decoration: BoxDecoration(color: ks.tint, shape: BoxShape.circle),
+              child: Image.asset(ks.art, fit: BoxFit.contain, excludeFromSemantics: true),
             ),
           ),
           Padding(
@@ -173,15 +176,15 @@ class _NextSlotCard extends StatelessWidget {
                 Container(
                   width: 8,
                   height: 8,
-                  decoration: const BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: AppColors.lamp, shape: BoxShape.circle),
                 ),
                 const SizedBox(width: 8),
-                Text(t.yourNextSlot, style: const TextStyle(color: Color(0xFFC9D3DB), fontWeight: FontWeight.w600)),
+                Text(t.yourNextSlot, style: const TextStyle(color: Color(0xFFDCDAFB), fontWeight: FontWeight.w500)),
               ]),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(999)),
+                decoration: BoxDecoration(color: AppColors.lamp, borderRadius: BorderRadius.circular(999)),
                 child: Text(badge, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 13)),
               ),
               const SizedBox(height: 12),
@@ -190,7 +193,7 @@ class _NextSlotCard extends StatelessWidget {
                 child: Text(next.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, height: 1.3)),
+                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600, height: 1.4)),
               ),
               const SizedBox(height: 6),
               Text(
@@ -202,7 +205,7 @@ class _NextSlotCard extends StatelessWidget {
                 ].where((s) => s.isNotEmpty).join('  ·  '),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Color(0xFFC9D3DB), height: 1.5),
+                style: const TextStyle(color: Color(0xFFDCDAFB), height: 1.5),
               ),
               const SizedBox(height: 16),
               Wrap(spacing: 8, runSpacing: 8, children: [
@@ -243,7 +246,7 @@ class _CardAction extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 18, color: AppColors.mint),
+                Icon(icon, size: 18, color: AppColors.lamp),
                 const SizedBox(width: 8),
                 Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5)),
               ]),
@@ -283,7 +286,7 @@ class _Banner extends StatelessWidget {
               Container(
                 width: 32,
                 height: 32,
-                decoration: const BoxDecoration(color: AppColors.ink, shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: AppColors.glove, shape: BoxShape.circle),
                 child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
               ),
             ]),

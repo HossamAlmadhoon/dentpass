@@ -29,7 +29,7 @@ jobs:
       - name: Get the app's typeface
         run: |
           mkdir -p screenshots/fonts
-          cp google_fonts/Alexandria-*.ttf screenshots/fonts/
+          cp fonts/ReadexPro-*.ttf screenshots/fonts/
           ls -la screenshots/fonts
 
       - name: Render the screens

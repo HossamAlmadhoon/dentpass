@@ -173,7 +173,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                   child: Stack(fit: StackFit.expand, children: [
                     Hero(
                       tag: 'slot-media-${slot.id}',
-                      child: SlotMedia(slot: slot, radius: 0, artScale: 0.62),
+                      child: SlotMedia(slot: slot, radius: 0, artScale: 0.8),
                     ),
                     // A soft fade so the round buttons read on any photo
                     const DecoratedBox(
@@ -237,7 +237,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Text(slot.title,
-                        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.3, letterSpacing: -0.4)),
+                        style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w600, height: 1.4)),
                     const SizedBox(height: 16),
                     // When, time and price at a glance
                     Row(children: [
@@ -466,9 +466,9 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(color: AppColors.nileTint, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: AppColors.lampTint, borderRadius: BorderRadius.circular(16)),
           child: Row(children: [
-            const Icon(Icons.flag_circle_rounded, color: AppColors.nile, size: 20),
+            const Icon(Icons.flag_circle_rounded, color: AppColors.amber, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(next, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700, height: 1.4)),
@@ -986,7 +986,7 @@ class _CheckinCard extends StatelessWidget {
         final code = snap.data;
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(color: AppColors.nileTint, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: AppColors.lampTint, borderRadius: BorderRadius.circular(16)),
           child: code == null
               ? Row(children: [
                   const Icon(Icons.how_to_reg_outlined, color: AppColors.nile),
@@ -1023,26 +1023,26 @@ class _FactTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-        decoration: BoxDecoration(color: dark ? AppColors.ink : Colors.white, borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: dark ? AppColors.glove : Colors.white, borderRadius: BorderRadius.circular(22)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
             width: 30,
             height: 30,
-            decoration: BoxDecoration(color: dark ? AppColors.mint : AppColors.studio, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: dark ? AppColors.lamp : AppColors.gloveTint, shape: BoxShape.circle),
             child: Icon(icon, size: 16, color: AppColors.ink),
           ),
           const SizedBox(height: 10),
           Text(label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: dark ? const Color(0xFFB9C4CD) : AppColors.muted, fontWeight: FontWeight.w600)),
+              style: TextStyle(fontSize: 12, color: dark ? const Color(0xFFD9D7FA) : AppColors.muted, fontWeight: FontWeight.w500)),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,
             child: Text(value,
                 maxLines: 1,
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: dark ? Colors.white : AppColors.ink)),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: dark ? Colors.white : AppColors.ink)),
           ),
         ]),
       );

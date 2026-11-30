@@ -153,11 +153,11 @@ class FloatingNav extends StatelessWidget {
                           width: i == selected ? 52 : 36,
                           height: 32,
                           decoration: BoxDecoration(
-                            color: i == selected ? AppColors.mint : Colors.transparent,
+                            color: i == selected ? AppColors.glove : Colors.transparent,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Icon(i == selected ? items[i].$2 : items[i].$1,
-                              size: 22, color: i == selected ? AppColors.ink : AppColors.body),
+                              size: 22, color: i == selected ? Colors.white : AppColors.body),
                         ),
                         const SizedBox(height: 3),
                         ExcludeSemantics(
@@ -167,7 +167,7 @@ class FloatingNav extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: i == selected ? FontWeight.w800 : FontWeight.w600,
-                                color: i == selected ? AppColors.ink : AppColors.body,
+                                color: i == selected ? AppColors.glove : AppColors.body,
                               )),
                         ),
                       ]),

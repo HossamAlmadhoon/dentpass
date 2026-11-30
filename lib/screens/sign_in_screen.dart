@@ -148,7 +148,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 const SizedBox(height: 26),
               ],
               Text(_signUp ? t.signUpTitle : t.signInTitle,
-                  style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, height: 1.25, letterSpacing: -0.4)),
+                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600, height: 1.35)),
               const SizedBox(height: 8),
               Text(_signUp ? t.signUpLead : t.signInLead,
                   style: const TextStyle(fontSize: 15.5, height: 1.55, color: AppColors.body)),
@@ -255,10 +255,9 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 }
 
-/// "دنت باس." with the mint full stop.
+/// "دنت باس." with the full stop in glove indigo.
 class _Logo extends StatelessWidget {
-  const _Logo({this.light = false});
-  final bool light;
+  const _Logo();
 
   @override
   Widget build(BuildContext context) {
@@ -266,9 +265,9 @@ class _Logo extends StatelessWidget {
     return Text.rich(
       TextSpan(children: [
         TextSpan(text: t.appName),
-        const TextSpan(text: '.', style: TextStyle(color: AppColors.mint)),
+        const TextSpan(text: '.', style: TextStyle(color: AppColors.glove)),
       ]),
-      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: light ? Colors.white : AppColors.ink, letterSpacing: -0.3),
+      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.ink),
     );
   }
 }
@@ -315,8 +314,9 @@ class _GoogleG extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// The first thing a signed-out visitor sees: dark, with the three things DentPass
-/// is for floating gently, and one swipe to start.
+/// The first thing a signed-out visitor sees: a clinic that builds itself. The room appears,
+/// the chair rises, the lamp swings in and lights up, the tray slides over, then a student and a
+/// dentist walk in, and the four things DentPass is for pop up beside what they belong to.
 class _Welcome extends StatefulWidget {
   const _Welcome({super.key, required this.onStart, required this.onSignIn});
   final VoidCallback onStart;
@@ -326,72 +326,76 @@ class _Welcome extends StatefulWidget {
   State<_Welcome> createState() => _WelcomeState();
 }
 
-class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin {
-  late final AnimationController _float = AnimationController(vsync: this, duration: const Duration(seconds: 6));
+class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
+  late final AnimationController _build = AnimationController(vsync: this, duration: const Duration(milliseconds: 3400));
+  late final AnimationController _idle = AnimationController(vsync: this, duration: const Duration(seconds: 4));
+  bool _started = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // The three pictures are ready before the cards appear
-    for (final k in const [SlotKind.course, SlotKind.rent, SlotKind.observe]) {
-      precacheImage(AssetImage(kindStyle(k).art), context);
+    for (final layer in _ClinicScene.layers) {
+      precacheImage(AssetImage('assets/art/clinic_$layer.png'), context);
     }
-    // Still for people who turned motion off
+    if (_started) return;
+    _started = true;
+    // Already built, and still, for people who turned motion off
     if (MediaQuery.of(context).disableAnimations) {
-      _float.stop();
-    } else if (!_float.isAnimating) {
-      _float.repeat();
+      _build.value = 1;
+    } else {
+      _build.forward().whenComplete(() {
+        if (mounted) _idle.repeat(reverse: true);
+      });
     }
   }
 
   @override
   void dispose() {
-    _float.dispose();
+    _build.dispose();
+    _idle.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    // The words come in once the clinic has mostly built
+    final words = CurvedAnimation(parent: _build, curve: const Interval(0.55, 0.9, curve: Curves.easeOutCubic));
     return Scaffold(
-      backgroundColor: AppColors.ink,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 20), children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 14, 10, 0),
+                padding: const EdgeInsets.only(left: 6, right: 6),
                 child: Row(children: [
-                  const _Logo(light: true),
+                  const _Logo(),
                   const Spacer(),
-                  Theme(
-                    data: Theme.of(context).copyWith(
-                      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: Colors.white)),
-                    ),
-                    child: const LanguageSwitchButton(),
-                  ),
+                  const LanguageSwitchButton(),
                 ]),
               ),
-              Expanded(child: _FloatingCards(float: _float)),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(t.welcomeTitle,
-                      style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800, height: 1.25, letterSpacing: -0.5)),
-                  const SizedBox(height: 12),
-                  Text(t.authIntro, style: const TextStyle(color: Color(0xFFB9C4CD), fontSize: 16, height: 1.6)),
-                  const SizedBox(height: 28),
-                  SwipeToStart(label: t.welcomeStart, light: true, onDone: widget.onStart),
-                  const SizedBox(height: 6),
-                  Center(
-                    child: TextButton(
-                      style: TextButton.styleFrom(foregroundColor: Colors.white),
-                      onPressed: widget.onSignIn,
-                      child: Text(t.haveAccount),
-                    ),
+              const SizedBox(height: 8),
+              _ClinicScene(build: _build, idle: _idle),
+              const SizedBox(height: 22),
+              FadeTransition(
+                opacity: words,
+                child: SlideTransition(
+                  position: Tween(begin: const Offset(0, 0.08), end: Offset.zero).animate(words),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text(t.welcomeTitle,
+                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, height: 1.45)),
+                      const SizedBox(height: 10),
+                      Text(t.authIntro, style: const TextStyle(color: AppColors.body, fontSize: 15.5, height: 1.7)),
+                      const SizedBox(height: 24),
+                      FilledButton(onPressed: widget.onStart, child: Text(t.welcomeStart)),
+                      const SizedBox(height: 10),
+                      OutlinedButton(onPressed: widget.onSignIn, child: Text(t.signIn)),
+                    ]),
                   ),
-                ]),
+                ),
               ),
             ]),
           ),
@@ -401,109 +405,160 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
   }
 }
 
-/// Observe, course and chair as three tilted cards drifting on their own rhythm.
-class _FloatingCards extends StatelessWidget {
-  const _FloatingCards({required this.float});
-  final Animation<double> float;
+/// The clinic illustration in layers (assets/art/clinic_*.png, all drawn on the same 400 x 266
+/// frame, source in design/art/clinic.js), each brought in at its own moment.
+class _ClinicScene extends StatelessWidget {
+  const _ClinicScene({required this.build, required this.idle});
+  final Animation<double> build;
+  final Animation<double> idle;
+
+  static const layers = ['room', 'monitor', 'chair', 'light', 'lamp', 'student', 'dentist', 'tray'];
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return LayoutBuilder(builder: (context, c) {
-      final w = c.maxWidth;
-      final h = c.maxHeight;
-      final card = (w * 0.38).clamp(118.0, 176.0);
-      Widget item(SlotKind k, double x, double y, double turn, double phase) => AnimatedBuilder(
-            animation: float,
-            builder: (context, child) {
-              final v = math.sin((float.value + phase) * 2 * math.pi);
-              return Positioned(
-                left: x * w - card / 2,
-                top: y * h - card * 0.6 + v * 8,
-                child: Transform.rotate(angle: turn + v * 0.02, child: child),
-              );
-            },
-            child: _ArtCard(kind: k, size: card, label: kindName(t, k)),
+
+    // A part of the timeline, eased
+    Animation<double> at(double from, double to, [Curve curve = Curves.easeOutCubic]) =>
+        CurvedAnimation(parent: build, curve: Interval(from, to, curve: curve));
+
+    Widget layer(String name) => Positioned.fill(
+          child: Image.asset('assets/art/clinic_$name.png', fit: BoxFit.fill, excludeFromSemantics: true, gaplessPlayback: true),
+        );
+
+    // Slides in from an offset (share of the scene's size) and fades up
+    Widget arrive(String name, Animation<double> a, Offset from, {Animation<double>? fade}) => AnimatedBuilder(
+          animation: a,
+          builder: (context, child) => Opacity(
+            opacity: (fade ?? a).value.clamp(0.0, 1.0),
+            child: FractionalTranslation(translation: Offset.lerp(from, Offset.zero, a.value)!, child: child),
+          ),
+          child: Stack(children: [layer(name)]),
+        );
+
+    // People walk in: a slide with a small step bounce
+    Widget walkIn(String name, double from, double to, double dx) {
+      final a = at(from, to, Curves.easeOutCubic);
+      return AnimatedBuilder(
+        animation: a,
+        builder: (context, child) {
+          final step = a.value < 1 ? -(math.sin(a.value * math.pi * 6)).abs() * 0.012 : 0.0;
+          return Opacity(
+            opacity: Curves.easeOut.transform(a.value),
+            child: FractionalTranslation(translation: Offset(dx * (1 - a.value), step), child: child),
           );
-      return Stack(clipBehavior: Clip.none, children: [
-        // A soft mint glow behind the cards
-        Positioned(
-          left: w * 0.5 - h * 0.35,
-          top: h * 0.15,
-          child: Container(
-            width: h * 0.7,
-            height: h * 0.7,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(colors: [AppColors.mint.withValues(alpha: 0.22), AppColors.mint.withValues(alpha: 0)]),
+        },
+        child: Stack(children: [layer(name)]),
+      );
+    }
+
+    final room = at(0.0, 0.16);
+    final lampIn = at(0.28, 0.5, Curves.easeOutBack);
+    final lightOn = at(0.5, 0.62, const _Flicker());
+
+    return Semantics(
+      image: true,
+      label: t.welcomeSceneLabel,
+      child: AspectRatio(
+        aspectRatio: 400 / 266,
+        child: LayoutBuilder(builder: (context, c) {
+          final w = c.maxWidth;
+          final h = c.maxHeight;
+          Widget tag(SlotKind k, double fx, double fy, double from) {
+            final a = at(from, math.min(1, from + 0.14), Curves.easeOutBack);
+            return AnimatedBuilder(
+              animation: Listenable.merge([a, idle]),
+              builder: (context, child) {
+                final float = math.sin((idle.value + fx) * math.pi) * 3;
+                return Positioned(
+                  left: fx * w,
+                  top: fy * h + float,
+                  child: FractionalTranslation(
+                    translation: const Offset(-0.5, -0.5),
+                    child: Opacity(
+                      opacity: a.value.clamp(0.0, 1.0),
+                      child: Transform.scale(scale: 0.6 + 0.4 * a.value, child: child),
+                    ),
+                  ),
+                );
+              },
+              child: _SceneTag(kind: k, label: kindName(t, k)),
+            );
+          }
+
+          return Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [
+            AnimatedBuilder(
+              animation: room,
+              builder: (context, child) => Opacity(
+                opacity: room.value,
+                child: Transform.scale(scale: 0.94 + 0.06 * room.value, child: child),
+              ),
+              child: Stack(children: [layer('room')]),
             ),
-          ),
-        ),
-        item(SlotKind.course, 0.27, 0.38, -0.12, 0.0),
-        item(SlotKind.rent, 0.74, 0.44, 0.1, 0.33),
-        item(SlotKind.observe, 0.5, 0.76, -0.03, 0.66),
-        if (h > 260)
-          AnimatedBuilder(
-            animation: float,
-            builder: (context, child) => Positioned(
-              left: 16,
-              right: 16,
-              top: h * 0.06 + math.cos(float.value * 2 * math.pi) * 5,
-              child: Center(child: child),
+            arrive('monitor', at(0.1, 0.26), const Offset(0, -0.08)),
+            arrive('chair', at(0.14, 0.42, Curves.easeOutBack), const Offset(0, 0.32), fade: at(0.14, 0.24)),
+            // The light switches on with a little flicker, then breathes gently
+            AnimatedBuilder(
+              animation: Listenable.merge([lightOn, idle]),
+              builder: (context, child) => Opacity(
+                opacity: (lightOn.value * (0.85 + 0.15 * idle.value)).clamp(0.0, 1.0),
+                child: child,
+              ),
+              child: Stack(children: [layer('light')]),
             ),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(999)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.verified_rounded, size: 16, color: AppColors.ink),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(t.welcomeChip,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 12.5)),
-                ),
-              ]),
-            ),
-          ),
-      ]);
-    });
+            arrive('lamp', lampIn, const Offset(0.06, -0.42), fade: at(0.28, 0.36)),
+            walkIn('student', 0.56, 0.78, -0.42),
+            walkIn('dentist', 0.64, 0.86, 0.42),
+            arrive('tray', at(0.44, 0.62), const Offset(0.22, 0)),
+            tag(SlotKind.observe, 0.165, 0.08, 0.78),
+            tag(SlotKind.course, 0.2, 0.5, 0.82),
+            tag(SlotKind.rent, 0.52, 0.86, 0.86),
+            tag(SlotKind.cover, 0.8, 0.27, 0.9),
+          ]);
+        }),
+      ),
+    );
   }
 }
 
-class _ArtCard extends StatelessWidget {
-  const _ArtCard({required this.kind, required this.size, required this.label});
+/// Off, a quick blink, then on: how a clinic lamp comes to life.
+class _Flicker extends Curve {
+  const _Flicker();
+
+  @override
+  double transformInternal(double t) {
+    if (t < 0.25) return t / 0.25;
+    if (t < 0.4) return 0.25;
+    if (t < 0.55) return 0.9;
+    if (t < 0.65) return 0.45;
+    return 1;
+  }
+}
+
+/// A white label in the scene: the kind's icon on its colour, and its name.
+class _SceneTag extends StatelessWidget {
+  const _SceneTag({required this.kind, required this.label});
   final SlotKind kind;
-  final double size;
   final String label;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(26),
-          boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 30, offset: Offset(0, 16))],
+  Widget build(BuildContext context) {
+    final ks = kindStyle(kind);
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 12, 4),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), boxShadow: softShadow),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(color: ks.tint, shape: BoxShape.circle),
+          child: Icon(ks.icon, size: 14, color: ks.ink),
         ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            height: size * 0.72,
-            decoration: BoxDecoration(color: AppColors.studio, borderRadius: BorderRadius.circular(20)),
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Image.asset(kindStyle(kind).art, fit: BoxFit.contain, excludeFromSemantics: true),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
-            child: Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AppColors.ink)),
-          ),
-        ]),
-      );
+        const SizedBox(width: 6),
+        Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink)),
+      ]),
+    );
+  }
 }
 
 /// The slot someone shared, shown above sign-up: what it is, when, where, the price.

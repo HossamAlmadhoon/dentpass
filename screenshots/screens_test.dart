@@ -329,15 +329,29 @@ Widget _app(Widget home, String lang) => RepaintBoundary(
       ),
     );
 
+/// Pictures load outside the test's fake clock; this waits for every one on screen.
+Future<void> _warmImages(WidgetTester t) async {
+  await t.runAsync(() async {
+    for (final e in t.allElements.where((e) => e.widget is Image).toList()) {
+      final image = (e.widget as Image).image;
+      if (image is NetworkImage) continue;
+      await precacheImage(image, e);
+    }
+  });
+  await t.pump();
+}
+
 Future<void> _show(WidgetTester tester, String name, Widget home,
     {String lang = 'ar', double height = 844, Future<void> Function()? then}) async {
   tester.view.physicalSize = Size(390 * 2, height * 2);
   tester.view.devicePixelRatio = 2;
   await tester.pumpWidget(_app(home, lang));
   await tester.pumpAndSettle();
+  await _warmImages(tester);
   if (then != null) {
     await then();
     await tester.pumpAndSettle();
+    await _warmImages(tester);
   }
   await expectLater(find.byKey(_shot), matchesGoldenFile('out/$name.png'));
 }
@@ -372,6 +386,32 @@ void main() {
     await _show(t, '00_welcome_en', const SignInScreen(), lang: 'en');
     await _show(t, '01_sign_in_ar', const SignInScreen(showWelcome: false));
     await _show(t, '01_sign_in_en', const SignInScreen(showWelcome: false), lang: 'en');
+  });
+
+  // The welcome clinic building itself, frame by frame (stitched into a moving picture afterwards)
+  testWidgets('00 welcome frames', (t) async {
+    tolerant();
+    t.view.physicalSize = const Size(390 * 2, 844 * 2);
+    t.view.devicePixelRatio = 2;
+    await t.pumpWidget(RepaintBoundary(
+      key: _shot,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(fontFamily: 'Plex'),
+        locale: const Locale('ar'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: const SignInScreen(),
+      ),
+    ));
+    await _warmImages(t);
+    for (var i = 0; i <= 40; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+      if (i % 2 == 0) {
+        await expectLater(find.byKey(_shot), matchesGoldenFile('out/frames/f${i.toString().padLeft(2, '0')}.png'));
+      }
+    }
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('02 basic details', (t) async {
