@@ -366,24 +366,30 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 20), children: [
+            child: CustomScrollView(slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(0, 10, 0, 20),
+                sliver: SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
-                padding: const EdgeInsets.only(left: 6, right: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 22),
                 child: Row(children: [
                   const _Logo(),
                   const Spacer(),
                   const LanguageSwitchButton(),
                 ]),
               ),
-              const SizedBox(height: 8),
-              _ClinicScene(timeline: _build, idle: _idle),
               const SizedBox(height: 22),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: _ClinicScene(timeline: _build, idle: _idle)),
+              const SizedBox(height: 40),
+              const Spacer(),
               FadeTransition(
                 opacity: words,
                 child: SlideTransition(
                   position: Tween(begin: const Offset(0, 0.08), end: Offset.zero).animate(words),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Text(t.welcomeTitle,
                           style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, height: 1.45)),
@@ -395,6 +401,9 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                       OutlinedButton(onPressed: widget.onSignIn, child: Text(t.signIn)),
                     ]),
                   ),
+                ),
+              ),
+                  ]),
                 ),
               ),
             ]),
@@ -510,10 +519,12 @@ class _ClinicScene extends StatelessWidget {
             walkIn('student', 0.56, 0.78, -0.42),
             walkIn('dentist', 0.64, 0.86, 0.42),
             arrive('tray', at(0.44, 0.62), const Offset(0.22, 0)),
-            tag(SlotKind.observe, 0.165, 0.08, 0.78),
-            tag(SlotKind.course, 0.2, 0.5, 0.82),
-            tag(SlotKind.rent, 0.52, 0.86, 0.86),
-            tag(SlotKind.cover, 0.8, 0.27, 0.9),
+            // Each label sits by what it belongs to: the screen showing a case, the student,
+            // the empty chair and the dentist
+            tag(SlotKind.observe, 0.16, 0.05, 0.78),
+            tag(SlotKind.course, 0.14, 1.02, 0.82),
+            tag(SlotKind.rent, 0.5, 1.02, 0.86),
+            tag(SlotKind.cover, 0.86, 1.02, 0.9),
           ]);
         }),
       ),

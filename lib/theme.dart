@@ -151,16 +151,11 @@ ThemeData buildTheme({String? fontFamily}) {
     chipTheme: ChipThemeData(
       backgroundColor: Colors.white,
       selectedColor: AppColors.gloveTint,
-      side: WidgetStateBorderSide.resolveWith(
-          (s) => BorderSide(color: s.contains(WidgetState.selected) ? AppColors.glove : AppColors.line)),
+      side: const BorderSide(color: AppColors.line),
       shape: pill,
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      labelStyle: WidgetStateTextStyle.resolveWith((s) => text.labelLarge!.copyWith(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: s.contains(WidgetState.selected) ? AppColors.glove : AppColors.ink,
-          )),
+      labelStyle: text.labelLarge!.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.ink),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
