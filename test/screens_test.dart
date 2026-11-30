@@ -111,14 +111,18 @@ void main() {
       final restore = _ignoreOverflow();
       await tester.pumpWidget(_app(
         Scaffold(
-          body: ListView(children: [
-            for (final k in SlotKind.values) SlotCard(slot: _slot(k), onTap: () {}),
-          ]),
+          // Not lazy: every card is built even below the fold
+          body: SingleChildScrollView(
+            child: Column(children: [
+              for (final k in SlotKind.values) SlotCard(slot: _slot(k), onTap: () {}),
+              for (final k in SlotKind.values) SlotCard(slot: _slot(k), onTap: () {}, compact: true),
+            ]),
+          ),
         ),
         lang,
       ));
       await tester.pumpAndSettle();
-      expect(find.byType(SlotCard), findsNWidgets(4));
+      expect(find.byType(SlotCard), findsNWidgets(8));
       restore();
     });
 
