@@ -376,7 +376,7 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                 ]),
               ),
               const SizedBox(height: 8),
-              _ClinicScene(build: _build, idle: _idle),
+              _ClinicScene(timeline: _build, idle: _idle),
               const SizedBox(height: 22),
               FadeTransition(
                 opacity: words,
@@ -408,8 +408,8 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
 /// The clinic illustration in layers (assets/art/clinic_*.png, all drawn on the same 400 x 266
 /// frame, source in design/art/clinic.js), each brought in at its own moment.
 class _ClinicScene extends StatelessWidget {
-  const _ClinicScene({required this.build, required this.idle});
-  final Animation<double> build;
+  const _ClinicScene({required this.timeline, required this.idle});
+  final Animation<double> timeline;
   final Animation<double> idle;
 
   static const layers = ['room', 'monitor', 'chair', 'light', 'lamp', 'student', 'dentist', 'tray'];
@@ -420,7 +420,7 @@ class _ClinicScene extends StatelessWidget {
 
     // A part of the timeline, eased
     Animation<double> at(double from, double to, [Curve curve = Curves.easeOutCubic]) =>
-        CurvedAnimation(parent: build, curve: Interval(from, to, curve: curve));
+        CurvedAnimation(parent: timeline, curve: Interval(from, to, curve: curve));
 
     Widget layer(String name) => Positioned.fill(
           child: Image.asset('assets/art/clinic_$name.png', fit: BoxFit.fill, excludeFromSemantics: true, gaplessPlayback: true),
