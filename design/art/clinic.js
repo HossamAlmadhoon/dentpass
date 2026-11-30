@@ -151,6 +151,16 @@ for (const [name, body] of Object.entries(layers)) write('clinic_' + name, body,
 // Whole scene, for checking
 write('clinic_all', ['room', 'monitor', 'chair', 'light', 'lamp', 'student', 'dentist', 'tray'].map((n) => layers[n]).join(''), '0 0 400 266', 1200);
 
+// The welcome screen's calmer version: just the room, the chair, its lamp and light, the tray
+// and the dentist, framed a little tighter
+const calmRoom = `
+  <defs><clipPath id="calmclip"><rect x="72" y="18" width="314" height="236" rx="30"/></clipPath></defs>
+  <rect x="72" y="18" width="314" height="236" rx="30" fill="${C.wall}"/>
+  <g clip-path="url(#calmclip)"><rect x="0" y="214" width="400" height="60" fill="${C.floor}"/></g>
+`;
+write('welcome_room', calmRoom, '60 0 340 266', 1000);
+for (const name of ['chair', 'light', 'lamp', 'tray', 'dentist']) write('welcome_' + name, layers[name], '60 0 340 266', 1000);
+
 // One picture for each kind of slot, built from the same pieces
 const L = layers;
 write('kind_rent', L.chair + L.light + L.lamp, '64 8 260 252', 640);

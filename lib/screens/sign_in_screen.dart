@@ -10,7 +10,6 @@ import 'package:dentpass/screens/password_screens.dart';
 import 'package:dentpass/screens/profile_screen.dart';
 import 'package:dentpass/services/shared_link.dart';
 import 'package:dentpass/theme.dart';
-import 'package:dentpass/ui/kinds.dart';
 import 'package:dentpass/ui/widgets.dart';
 
 /// Signed out: a short welcome first, then the email (or Google) sign-in.
@@ -314,9 +313,9 @@ class _GoogleG extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// The first thing a signed-out visitor sees: a clinic that builds itself. The room appears,
-/// the chair rises, the lamp swings in and lights up, the tray slides over, then a student and a
-/// dentist walk in, and the four things DentPass is for pop up beside what they belong to.
+/// The first thing a signed-out visitor sees: a clinic that builds itself, kept calm.
+/// The room appears, the chair rises, the lamp swings in and lights up, the tray slides over
+/// and the dentist walks in. Then one line of words and the two ways in.
 class _Welcome extends StatefulWidget {
   const _Welcome({super.key, required this.onStart, required this.onSignIn});
   final VoidCallback onStart;
@@ -327,7 +326,7 @@ class _Welcome extends StatefulWidget {
 }
 
 class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
-  late final AnimationController _build = AnimationController(vsync: this, duration: const Duration(milliseconds: 3400));
+  late final AnimationController _build = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
   late final AnimationController _idle = AnimationController(vsync: this, duration: const Duration(seconds: 4));
   bool _started = false;
 
@@ -335,7 +334,7 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     for (final layer in _ClinicScene.layers) {
-      precacheImage(AssetImage('assets/art/clinic_$layer.png'), context);
+      precacheImage(AssetImage('assets/art/welcome_$layer.png'), context);
     }
     if (_started) return;
     _started = true;
@@ -360,7 +359,7 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     // The words come in once the clinic has mostly built
-    final words = CurvedAnimation(parent: _build, curve: const Interval(0.55, 0.9, curve: Curves.easeOutCubic));
+    final words = CurvedAnimation(parent: _build, curve: const Interval(0.5, 0.85, curve: Curves.easeOutCubic));
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -381,7 +380,7 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                 ]),
               ),
               const SizedBox(height: 22),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: _ClinicScene(timeline: _build, idle: _idle)),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _ClinicScene(timeline: _build, idle: _idle)),
               const SizedBox(height: 44),
               FadeTransition(
                 opacity: words,
@@ -393,7 +392,7 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                       Text(t.welcomeTitle,
                           style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, height: 1.45)),
                       const SizedBox(height: 10),
-                      Text(t.authIntro, style: const TextStyle(color: AppColors.body, fontSize: 15.5, height: 1.7)),
+                      Text(t.welcomeLine, style: const TextStyle(color: AppColors.body, fontSize: 15.5, height: 1.6)),
                     ]),
                   ),
                 ),
@@ -423,14 +422,14 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
   }
 }
 
-/// The clinic illustration in layers (assets/art/clinic_*.png, all drawn on the same 400 x 266
-/// frame, source in design/art/clinic.js), each brought in at its own moment.
+/// The clinic illustration in layers (assets/art/welcome_*.png, all drawn on the same frame,
+/// source in design/art/clinic.js), each brought in at its own moment.
 class _ClinicScene extends StatelessWidget {
   const _ClinicScene({required this.timeline, required this.idle});
   final Animation<double> timeline;
   final Animation<double> idle;
 
-  static const layers = ['room', 'monitor', 'chair', 'light', 'lamp', 'student', 'dentist', 'tray'];
+  static const layers = ['room', 'chair', 'light', 'lamp', 'dentist', 'tray'];
 
   @override
   Widget build(BuildContext context) {
@@ -441,7 +440,7 @@ class _ClinicScene extends StatelessWidget {
         CurvedAnimation(parent: timeline, curve: Interval(from, to, curve: curve));
 
     Widget layer(String name) => Positioned.fill(
-          child: Image.asset('assets/art/clinic_$name.png', fit: BoxFit.fill, excludeFromSemantics: true, gaplessPlayback: true),
+          child: Image.asset('assets/art/welcome_$name.png', fit: BoxFit.fill, excludeFromSemantics: true, gaplessPlayback: true),
         );
 
     // Slides in from an offset (share of the scene's size) and fades up
@@ -454,88 +453,49 @@ class _ClinicScene extends StatelessWidget {
           child: Stack(children: [layer(name)]),
         );
 
-    // People walk in: a slide with a small step bounce
-    Widget walkIn(String name, double from, double to, double dx) {
-      final a = at(from, to, Curves.easeOutCubic);
-      return AnimatedBuilder(
-        animation: a,
-        builder: (context, child) {
-          final step = a.value < 1 ? -(math.sin(a.value * math.pi * 6)).abs() * 0.012 : 0.0;
-          return Opacity(
-            opacity: Curves.easeOut.transform(a.value),
-            child: FractionalTranslation(translation: Offset(dx * (1 - a.value), step), child: child),
-          );
-        },
-        child: Stack(children: [layer(name)]),
-      );
-    }
-
-    final room = at(0.0, 0.16);
-    final lampIn = at(0.28, 0.5, Curves.easeOutBack);
-    final lightOn = at(0.5, 0.62, const _Flicker());
+    final room = at(0.0, 0.2);
+    final lightOn = at(0.62, 0.78, const _Flicker());
+    final walk = at(0.72, 1.0);
 
     return Semantics(
       image: true,
       label: t.welcomeSceneLabel,
       child: AspectRatio(
-        aspectRatio: 400 / 266,
-        child: LayoutBuilder(builder: (context, c) {
-          final w = c.maxWidth;
-          final h = c.maxHeight;
-          Widget tag(SlotKind k, double fx, double fy, double from) {
-            final a = at(from, math.min(1, from + 0.14), Curves.easeOutBack);
-            return AnimatedBuilder(
-              animation: Listenable.merge([a, idle]),
-              builder: (context, child) {
-                final float = math.sin((idle.value + fx) * math.pi) * 3;
-                return Positioned(
-                  left: fx * w,
-                  top: fy * h + float,
-                  child: FractionalTranslation(
-                    translation: const Offset(-0.5, -0.5),
-                    child: Opacity(
-                      opacity: a.value.clamp(0.0, 1.0),
-                      child: Transform.scale(scale: 0.6 + 0.4 * a.value, child: child),
-                    ),
-                  ),
-                );
-              },
-              child: _SceneTag(kind: k, label: kindName(t, k)),
-            );
-          }
-
-          return Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [
-            AnimatedBuilder(
-              animation: room,
-              builder: (context, child) => Opacity(
-                opacity: room.value,
-                child: Transform.scale(scale: 0.94 + 0.06 * room.value, child: child),
-              ),
-              child: Stack(children: [layer('room')]),
+        aspectRatio: 340 / 266,
+        child: Stack(fit: StackFit.expand, children: [
+          AnimatedBuilder(
+            animation: room,
+            builder: (context, child) => Opacity(
+              opacity: room.value,
+              child: Transform.scale(scale: 0.96 + 0.04 * room.value, child: child),
             ),
-            arrive('monitor', at(0.1, 0.26), const Offset(0, -0.08)),
-            arrive('chair', at(0.14, 0.42, Curves.easeOutBack), const Offset(0, 0.32), fade: at(0.14, 0.24)),
-            // The light switches on with a little flicker, then breathes gently
-            AnimatedBuilder(
-              animation: Listenable.merge([lightOn, idle]),
-              builder: (context, child) => Opacity(
-                opacity: (lightOn.value * (0.85 + 0.15 * idle.value)).clamp(0.0, 1.0),
-                child: child,
-              ),
-              child: Stack(children: [layer('light')]),
+            child: Stack(children: [layer('room')]),
+          ),
+          arrive('chair', at(0.12, 0.48, Curves.easeOutBack), const Offset(0, 0.3), fade: at(0.12, 0.24)),
+          // The light switches on with a little flicker, then breathes gently
+          AnimatedBuilder(
+            animation: Listenable.merge([lightOn, idle]),
+            builder: (context, child) => Opacity(
+              opacity: (lightOn.value * (0.85 + 0.15 * idle.value)).clamp(0.0, 1.0),
+              child: child,
             ),
-            arrive('lamp', lampIn, const Offset(0.06, -0.42), fade: at(0.28, 0.36)),
-            walkIn('student', 0.56, 0.78, -0.42),
-            walkIn('dentist', 0.64, 0.86, 0.42),
-            arrive('tray', at(0.44, 0.62), const Offset(0.22, 0)),
-            // Each label sits by what it belongs to: the screen showing a case, the student,
-            // the empty chair and the dentist
-            tag(SlotKind.observe, 0.16, 0.05, 0.78),
-            tag(SlotKind.course, 0.17, 1.02, 0.82),
-            tag(SlotKind.rent, 0.5, 1.02, 0.86),
-            tag(SlotKind.cover, 0.82, 1.02, 0.9),
-          ]);
-        }),
+            child: Stack(children: [layer('light')]),
+          ),
+          arrive('lamp', at(0.36, 0.64, Curves.easeOutBack), const Offset(0.06, -0.42), fade: at(0.36, 0.44)),
+          // The dentist walks in, with a small step bounce
+          AnimatedBuilder(
+            animation: walk,
+            builder: (context, child) {
+              final step = walk.value < 1 ? -(math.sin(walk.value * math.pi * 6)).abs() * 0.012 : 0.0;
+              return Opacity(
+                opacity: Curves.easeOut.transform(walk.value),
+                child: FractionalTranslation(translation: Offset(0.4 * (1 - walk.value), step), child: child),
+              );
+            },
+            child: Stack(children: [layer('dentist')]),
+          ),
+          arrive('tray', at(0.55, 0.78), const Offset(0.2, 0)),
+        ]),
       ),
     );
   }
@@ -552,32 +512,6 @@ class _Flicker extends Curve {
     if (t < 0.55) return 0.9;
     if (t < 0.65) return 0.45;
     return 1;
-  }
-}
-
-/// A white label in the scene: the kind's icon on its colour, and its name.
-class _SceneTag extends StatelessWidget {
-  const _SceneTag({required this.kind, required this.label});
-  final SlotKind kind;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final ks = kindStyle(kind);
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 12, 4),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), boxShadow: softShadow),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 24,
-          height: 24,
-          decoration: BoxDecoration(color: ks.tint, shape: BoxShape.circle),
-          child: Icon(ks.icon, size: 14, color: ks.ink),
-        ),
-        const SizedBox(width: 6),
-        Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink)),
-      ]),
-    );
   }
 }
 
