@@ -18,7 +18,7 @@ dependencies:
   google_fonts: ^6.2.1
   url_launcher: ^6.3.0
   flutter_map: ^8.1.0
-  latlong2: ^0.9.1
+  latlong2: ^0.10.1
   geolocator: ^14.0.0
   web: ^1.1.0
   http: ^1.2.0
