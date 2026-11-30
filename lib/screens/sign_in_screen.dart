@@ -381,7 +381,7 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
               ),
               const SizedBox(height: 22),
               Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _ClinicScene(timeline: _build, idle: _idle)),
-              const SizedBox(height: 44),
+              const SizedBox(height: 32),
               FadeTransition(
                 opacity: words,
                 child: SlideTransition(
