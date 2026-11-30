@@ -22,7 +22,7 @@ jobs:
         run: |
           end=$(date -u +%Y-%m-%dT%H:%M:%SZ); start=$(date -u -d '-24 hours' +%Y-%m-%dT%H:%M:%SZ)
           sql="select timestamp, event_message from auth_logs order by timestamp desc limit 300"
-          curl -s -G -H "Authorization: Bearer $TOKEN" "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs.all" \
+          curl -s -G -H "Authorization: Bearer $TOKEN" "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs" \
             --data-urlencode "sql=$sql" --data-urlencode "iso_timestamp_start=$start" --data-urlencode "iso_timestamp_end=$end" > logs.json
           echo "keys: $(jq -c keys logs.json)"; jq -c . logs.json | head -c 400; echo
           echo "rows: $(jq '.result | length' logs.json)"
