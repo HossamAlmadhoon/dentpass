@@ -1,0 +1,29 @@
+# Temporary: why sign-up emails are not arriving. Prints settings and recent auth errors, with emails hidden.
+name: Email check
+on:
+  push:
+    branches: [diag-email]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      REF: ezfhozjfegtcyrwmvqpc
+    steps:
+      - name: Auth email settings (no secrets)
+        run: |
+          curl -sf -H "Authorization: Bearer $TOKEN" "https://api.supabase.com/v1/projects/$REF/config/auth" \
+            | jq '{site_url, uri_allow_list, external_email_enabled, mailer_autoconfirm, mailer_secure_email_change_enabled,
+                   smtp_host, smtp_port, smtp_sender_name, smtp_admin_email_set: (.smtp_admin_email != null and .smtp_admin_email != ""),
+                   smtp_user_set: (.smtp_user != null and .smtp_user != ""), smtp_pass_set: (.smtp_pass != null and .smtp_pass != ""),
+                   rate_limit_email_sent, mailer_subjects_confirmation, external_google_enabled}' \
+            | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g'
+      - name: Recent auth errors (last 24 hours)
+        run: |
+          end=$(date -u +%Y-%m-%dT%H:%M:%SZ); start=$(date -u -d '-24 hours' +%Y-%m-%dT%H:%M:%SZ)
+          sql="select timestamp, event_message from auth_logs order by timestamp desc limit 200"
+          curl -s -G -H "Authorization: Bearer $TOKEN" "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs.all" \
+            --data-urlencode "sql=$sql" --data-urlencode "iso_timestamp_start=$start" --data-urlencode "iso_timestamp_end=$end" \
+            | jq -r '.result[]?.event_message' \
+            | jq -rc 'select((.level // "") != "info" or ((.msg // "") | test("mail|signup|smtp|rate|error"; "i"))) | {time, level, msg, error, path, status, component}' 2>/dev/null \
+            | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g' | head -60
