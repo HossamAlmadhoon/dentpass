@@ -24,7 +24,7 @@ jobs:
           sql="select timestamp, event_message from auth_logs order by timestamp desc limit 300"
           curl -s -G -H "Authorization: Bearer $TOKEN" "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs.all" \
             --data-urlencode "sql=$sql" --data-urlencode "iso_timestamp_start=$start" --data-urlencode "iso_timestamp_end=$end" > logs.json
-          echo "keys: $(jq -c 'keys' logs.json)"; jq -c '.error' logs.json | head -c 400; echo
+          echo "keys: $(jq -c keys logs.json)"; jq -c . logs.json | head -c 400; echo
           echo "rows: $(jq '.result | length' logs.json)"
           jq -r '.result[]?.event_message' logs.json > msgs.txt
           grep -iE 'mail|smtp|signup|rate|error|"level":"(error|warn)' msgs.txt \
