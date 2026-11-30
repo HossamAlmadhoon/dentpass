@@ -379,7 +379,9 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                   const LanguageSwitchButton(),
                 ]),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 16),
+              // The clinic and its words sit a little above the middle; the buttons stay at the bottom
+              const Spacer(),
               Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _ClinicScene(timeline: _build, idle: _idle)),
               const SizedBox(height: 32),
               FadeTransition(
@@ -398,7 +400,7 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                 ),
               ),
               const SizedBox(height: 24),
-              const Spacer(),
+              const Spacer(flex: 2),
               // The two ways in stay at the bottom, where a thumb reaches
               FadeTransition(
                 opacity: words,
