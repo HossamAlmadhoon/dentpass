@@ -382,8 +382,7 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
               ),
               const SizedBox(height: 22),
               Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: _ClinicScene(timeline: _build, idle: _idle)),
-              const SizedBox(height: 40),
-              const Spacer(),
+              const SizedBox(height: 44),
               FadeTransition(
                 opacity: words,
                 child: SlideTransition(
@@ -395,12 +394,22 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                           style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, height: 1.45)),
                       const SizedBox(height: 10),
                       Text(t.authIntro, style: const TextStyle(color: AppColors.body, fontSize: 15.5, height: 1.7)),
-                      const SizedBox(height: 24),
-                      FilledButton(onPressed: widget.onStart, child: Text(t.welcomeStart)),
-                      const SizedBox(height: 10),
-                      OutlinedButton(onPressed: widget.onSignIn, child: Text(t.signIn)),
                     ]),
                   ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Spacer(),
+              // The two ways in stay at the bottom, where a thumb reaches
+              FadeTransition(
+                opacity: words,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    FilledButton(onPressed: widget.onStart, child: Text(t.welcomeStart)),
+                    const SizedBox(height: 10),
+                    OutlinedButton(onPressed: widget.onSignIn, child: Text(t.signIn)),
+                  ]),
                 ),
               ),
                   ]),
@@ -522,9 +531,9 @@ class _ClinicScene extends StatelessWidget {
             // Each label sits by what it belongs to: the screen showing a case, the student,
             // the empty chair and the dentist
             tag(SlotKind.observe, 0.16, 0.05, 0.78),
-            tag(SlotKind.course, 0.14, 1.02, 0.82),
+            tag(SlotKind.course, 0.17, 1.02, 0.82),
             tag(SlotKind.rent, 0.5, 1.02, 0.86),
-            tag(SlotKind.cover, 0.86, 1.02, 0.9),
+            tag(SlotKind.cover, 0.82, 1.02, 0.9),
           ]);
         }),
       ),
