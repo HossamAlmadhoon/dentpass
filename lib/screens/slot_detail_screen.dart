@@ -159,7 +159,6 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
         final isHost = slot.hostId == widget.profile.id;
 
         final going = isHost || booking?.status == BookingStatus.accepted;
-        final rtl = Directionality.of(context) == TextDirection.rtl;
         final progress = isHost ? null : _progress(context, slot, booking, snap.data!.rated);
         final media = MediaQuery.of(context);
         return Scaffold(
@@ -192,7 +191,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                       top: media.padding.top + 12,
                       child: Row(children: [
                         RoundButton(
-                          icon: rtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+                          icon: Icons.arrow_back_rounded, // turns to face right in Arabic by itself
                           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                           onTap: () => Navigator.maybePop(context),
                         ),
@@ -348,7 +347,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                                 dark: true,
                               ),
                             ] else
-                              Icon(rtl ? Icons.chevron_left : Icons.chevron_right, color: AppColors.muted),
+                              const Icon(Icons.chevron_right, color: AppColors.muted),
                           ]),
                         ),
                       ),
@@ -525,11 +524,8 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
     }
     if (booking != null && booking.isActive) {
       return Column(mainAxisSize: MainAxisSize.min, children: [
+        // What happens next is in the steps card above
         StatusChip(status: booking.status),
-        if (booking.status == BookingStatus.pending) ...[
-          const SizedBox(height: 6),
-          Text(t.pendingHint, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.body, fontSize: 13)),
-        ],
         // Once it has started it can't be cancelled (it happened, or the request expires)
         if (!slot.hasStarted) ...[
           const SizedBox(height: 10),

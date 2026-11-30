@@ -978,8 +978,12 @@ class _SwipeToStartState extends State<SwipeToStart> with TickerProviderStateMix
                 end: 18,
                 child: FadeTransition(
                   opacity: Tween(begin: 0.35, end: 1.0).animate(_hint),
-                  child: Icon(rtl ? Icons.keyboard_double_arrow_left_rounded : Icons.keyboard_double_arrow_right_rounded,
-                      color: Colors.white),
+                  // Drawn left-to-right on purpose, so the arrows point the way the knob travels
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Icon(rtl ? Icons.keyboard_double_arrow_left_rounded : Icons.keyboard_double_arrow_right_rounded,
+                        color: Colors.white),
+                  ),
                 ),
               ),
               PositionedDirectional(
@@ -992,7 +996,7 @@ class _SwipeToStartState extends State<SwipeToStart> with TickerProviderStateMix
                     width: knob,
                     height: knob,
                     decoration: const BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
-                    child: Icon(rtl ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded, color: AppColors.ink),
+                    child: Icon(widget.icon, color: AppColors.ink),
                   ),
                 ),
               ),

@@ -133,7 +133,7 @@ class _SignInScreenState extends State<SignInScreen> {
               Row(children: [
                 if (!shared)
                   RoundButton(
-                    icon: Directionality.of(context) == TextDirection.rtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+                    icon: Icons.arrow_back_rounded, // turns to face right in Arabic by itself
                     tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                     onTap: () => setState(() => _welcome = true),
                   )
@@ -332,6 +332,10 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // The three pictures are ready before the cards appear
+    for (final k in const [SlotKind.course, SlotKind.rent, SlotKind.observe]) {
+      precacheImage(AssetImage(kindStyle(k).art), context);
+    }
     // Still for people who turned motion off
     if (MediaQuery.of(context).disableAnimations) {
       _float.stop();
@@ -372,7 +376,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               Expanded(child: _FloatingCards(float: _float)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text(t.welcomeTitle,
                       style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800, height: 1.25, letterSpacing: -0.5)),
                   const SizedBox(height: 12),
@@ -435,22 +439,22 @@ class _FloatingCards extends StatelessWidget {
             ),
           ),
         ),
-        item(SlotKind.course, 0.27, 0.36, -0.14, 0.0),
-        item(SlotKind.rent, 0.73, 0.42, 0.12, 0.33),
-        item(SlotKind.observe, 0.5, 0.7, -0.03, 0.66),
+        item(SlotKind.course, 0.27, 0.38, -0.12, 0.0),
+        item(SlotKind.rent, 0.74, 0.44, 0.1, 0.33),
+        item(SlotKind.observe, 0.5, 0.76, -0.03, 0.66),
         if (h > 260)
           AnimatedBuilder(
             animation: float,
             builder: (context, child) => Positioned(
-              left: w * 0.5 - 90,
-              top: h * 0.08 + math.cos(float.value * 2 * math.pi) * 5,
-              child: child!,
+              left: 16,
+              right: 16,
+              top: h * 0.06 + math.cos(float.value * 2 * math.pi) * 5,
+              child: Center(child: child),
             ),
             child: Container(
-              width: 180,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(999)),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.verified_rounded, size: 16, color: AppColors.ink),
                 const SizedBox(width: 6),
                 Flexible(
