@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:dentpass/config.dart';
 import 'package:dentpass/data/models.dart';
 import 'package:dentpass/platform/push.dart';
 
@@ -22,6 +26,27 @@ class Repo {
 
   Future<AuthResponse> signIn(String email, String password) =>
       db.auth.signInWithPassword(email: email, password: password);
+
+  /// Google sign-in. On the web the page goes to Google and comes back here signed in.
+  Future<bool> signInWithGoogle() => db.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: kIsWeb ? '${Uri.base.origin}${Uri.base.path}' : null,
+      );
+
+  /// Whether Google sign-in is switched on in Supabase. The button stays hidden until it is.
+  Future<bool> googleEnabled() async {
+    if (!AppConfig.isConfigured) return false;
+    try {
+      final r = await http
+          .get(Uri.parse('${AppConfig.supabaseUrl}/auth/v1/settings'), headers: {'apikey': AppConfig.supabaseAnonKey})
+          .timeout(const Duration(seconds: 6));
+      if (r.statusCode != 200) return false;
+      final m = jsonDecode(r.body);
+      return m is Map && m['external'] is Map && (m['external'] as Map)['google'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Signs out; this phone stops getting the member's notifications first.
   Future<void> signOut() async {

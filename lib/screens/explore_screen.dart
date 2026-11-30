@@ -182,6 +182,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: SlotCard(
+            compact: true,
             slot: s,
             distanceKm: _distance(s),
             onTap: () {
@@ -301,20 +302,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
       _Filter.rent: t.filterRent,
       _Filter.cover: t.filterCover,
     };
-    Widget square({required IconData icon, required String tooltip, required VoidCallback onTap, int badge = 0}) =>
+    Widget square({required IconData icon, required String tooltip, required VoidCallback onTap, int badge = 0, bool dark = false}) =>
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 8),
-          child: IconButton.outlined(
-            tooltip: tooltip,
-            style: IconButton.styleFrom(
-              minimumSize: const Size(50, 50),
-              backgroundColor: badge > 0 ? AppColors.nileTint : Colors.white,
-              side: const BorderSide(color: AppColors.field, width: 1.5),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-            onPressed: onTap,
-            icon: Badge(isLabelVisible: badge > 0, label: Text('$badge'), child: Icon(icon)),
-          ),
+          child: RoundButton(icon: icon, tooltip: tooltip, onTap: onTap, badge: badge, dark: dark),
         );
 
     if (_hostsMode) {
@@ -354,9 +345,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
             controller: _search,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const Icon(Icons.search_rounded),
               hintText: t.searchShort,
-              isDense: true,
+              border: const OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(999))),
+              enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(999))),
+              focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.ink, width: 2), borderRadius: BorderRadius.all(Radius.circular(999))),
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
@@ -372,17 +365,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
             onSubmitted: (_) => _load(),
           ),
         ),
-        square(icon: Icons.tune_rounded, tooltip: t.filters, onTap: _openFilters, badge: _extraFilters),
+        square(icon: Icons.tune_rounded, tooltip: t.filters, onTap: _openFilters, badge: _extraFilters, dark: true),
         square(
           icon: _showMap ? Icons.view_list_outlined : Icons.map_outlined,
           tooltip: _showMap ? t.showList : t.showMap,
           onTap: () => setState(() => _showMap = !_showMap),
         ),
       ]),
-      const SizedBox(height: 10),
+      const SizedBox(height: 14),
       SizedBox(
-        height: 40,
-        child: ListView(scrollDirection: Axis.horizontal, children: [
+        height: 46,
+        child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
           for (final f in _Filter.values)
             // Students don't rent chairs or cover shifts; nurses don't rent chairs
             if (!(f == _Filter.rent && widget.profile.role != MemberRole.dentist) &&
@@ -393,6 +386,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 label: Text(labels[f]!),
                 selected: _filter == f,
                 showCheckmark: false,
+                elevation: _filter == f ? 0 : 1,
+                shadowColor: const Color(0x220F1419),
                 onSelected: (_) {
                   _filter = f;
                   _load();
@@ -408,33 +403,37 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
 
+    final top = Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(children: [
+        Avatar(name: widget.profile.fullName, photoUrl: widget.profile.avatarPath == null ? null : repo.avatarUrl(widget.profile.avatarPath!), radius: 24),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(t.hello(firstName(widget.profile.fullName)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.body)),
+        ),
+        RoundButton(
+          icon: _showMap ? Icons.view_agenda_outlined : Icons.map_outlined,
+          tooltip: _showMap ? t.showList : t.showMap,
+          onTap: () => setState(() => _showMap = !_showMap),
+        ),
+        const SizedBox(width: 10),
+        RoundButton(icon: Icons.notifications_none_rounded, tooltip: t.notifications, onTap: _openNotifications, dot: _unread > 0),
+      ]),
+    );
+
     return Scaffold(
-      appBar: AppBar(
-        title: Row(children: [
-          const Icon(Icons.verified_outlined, color: AppColors.nile),
-          const SizedBox(width: 8),
-          Text(t.appName, style: const TextStyle(fontWeight: FontWeight.w800)),
-        ]),
-        actions: [
-          IconButton(
-            tooltip: t.notifications,
-            onPressed: _openNotifications,
-            icon: Badge(
-              isLabelVisible: _unread > 0,
-              label: Text('$_unread'),
-              child: const Icon(Icons.notifications_outlined),
-            ),
-          ),
-        ],
-      ),
       body: FutureBuilder<List<Slot>>(
         future: _slots,
         builder: (context, snap) {
           final slots = snap.hasData ? _sorted(snap.data!) : const <Slot>[];
 
           if (_showMap) {
-            return Column(children: [
-              Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: _filters(t)),
+            return SafeArea(child: Column(children: [
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: top),
+              Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 10), child: _filters(t)),
               Expanded(
                 child: snap.hasError
                     ? ErrorView(error: snap.error!, onRetry: _load)
@@ -458,19 +457,27 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               ),
                           ]),
               ),
-            ]);
+            ]));
           }
 
-          return RefreshIndicator(
+          return SafeArea(child: RefreshIndicator(
             onRefresh: () async => _load(),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
               children: [
+                top,
+                const SizedBox(height: 18),
+                Text(t.exploreHeadline,
+                    style: const TextStyle(fontSize: 34, height: 1.3, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                const SizedBox(height: 18),
+                _filters(t),
+                const SizedBox(height: 18),
                 HomeHeader(profile: widget.profile, refreshKey: _refreshKey),
                 VerifyBanner(profile: widget.profile, onChanged: widget.onProfileChanged ?? () {}),
                 const SizedBox(height: 8),
                 // Slots or hosts: same place, one tap apart
                 SegmentedButton<bool>(
+                  style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
                   showSelectedIcon: false,
                   segments: [
                     ButtonSegment(value: false, icon: const Icon(Icons.event_seat_outlined), label: Text(t.slotsTitle)),
@@ -488,9 +495,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     _load();
                   },
                 ),
-                const SizedBox(height: 12),
-                _filters(t),
-                const SizedBox(height: 14),
+                const SizedBox(height: 18),
                 if (_hostsMode) ...[
                   if (_counts != null && _counts!.show)
                     Padding(
@@ -515,15 +520,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   // Searching a name: matching hosts first
                   if (_search.text.trim().isNotEmpty)
                     _HostResults(future: _hosts, viewer: widget.profile, limit: 3, heading: t.hostsTitle, quietWhenEmpty: true),
-                  for (final s in slots)
+                  for (final (i, s) in slots.indexed)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: SlotCard(slot: s, distanceKm: _distance(s), onTap: () => _openSlot(s)),
+                      padding: const EdgeInsets.only(bottom: 18),
+                      child: Appear(index: i, child: SlotCard(slot: s, distanceKm: _distance(s), onTap: () => _openSlot(s))),
                     ),
                 ],
               ],
             ),
-          );
+          ));
         },
       ),
     );

@@ -1466,5 +1466,24 @@
       }
     }
   },
-  "testMoney": "Test (no real money)"
+  "testMoney": "Test (no real money)",
+  "exploreHeadline": "Find your next opportunity",
+  "signUpLead": "One account to book seats, chairs and shifts, or to host your own.",
+  "signInLead": "Good to see you again.",
+  "continueWithGoogle": "Continue with Google",
+  "googleAgree": "By continuing with Google you agree to the Terms and the Privacy policy.",
+  "orWithEmail": "or with email",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "welcomeTitle": "Every chair, course and case, one pass away.",
+  "welcomeStart": "Swipe to start",
+  "welcomeChip": "Hosts checked by our team",
+  "stepRequest": "Requested",
+  "stepAccepted": "Accepted",
+  "stepPay": "Paid",
+  "stepCheckIn": "Check-in",
+  "stepRate": "Rate",
+  "nextPay": "Next: send the payment shown below.",
+  "nextCheckIn": "Next: show your check-in code to the host when you arrive.",
+  "nextRate": "Next: rate how it went."
 }

@@ -94,6 +94,9 @@ class FakeRepo extends Repo {
   String get uid => 'me';
 
   @override
+  Future<bool> googleEnabled() async => true;
+
+  @override
   Future<List<Slot>> feed({List<SlotKind>? kinds, String? area, String? query, DateTime? from, DateTime? to, String? hostId}) async =>
       [for (final s in _slots) if (hostId == null || s['host_id'] == hostId) Slot.fromMap(s)];
 
@@ -320,6 +323,8 @@ Widget _app(Widget home, String lang) => RepaintBoundary(
         locale: Locale(lang),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
+        // Motion off: looping animations hold still and every entrance shows its end state
+        builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: child!),
         home: home,
       ),
     );
@@ -363,8 +368,10 @@ void main() {
 
   testWidgets('01 sign in', (t) async {
     tolerant();
-    await _show(t, '01_sign_in_ar', const SignInScreen());
-    await _show(t, '01_sign_in_en', const SignInScreen(), lang: 'en');
+    await _show(t, '00_welcome_ar', const SignInScreen());
+    await _show(t, '00_welcome_en', const SignInScreen(), lang: 'en');
+    await _show(t, '01_sign_in_ar', const SignInScreen(showWelcome: false));
+    await _show(t, '01_sign_in_en', const SignInScreen(showWelcome: false), lang: 'en');
   });
 
   testWidgets('02 basic details', (t) async {
@@ -409,7 +416,7 @@ void main() {
 
   testWidgets('05 tabs', (t) async {
     tolerant();
-    Future<void> tab(int i) => t.tap(find.byType(NavigationDestination).at(i));
+    Future<void> tab(int i) => t.tap(find.descendant(of: find.byType(FloatingNav), matching: find.byType(InkWell)).at(i));
     await _show(t, '05_post', HomeShell(profile: _me(), onProfileChanged: () {}), height: 1800, then: () => tab(1));
     await _show(t, '05_post_unverified', HomeShell(profile: _me(status: 'unverified'), onProfileChanged: () {}),
         then: () => tab(1));

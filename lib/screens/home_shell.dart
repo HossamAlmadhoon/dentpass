@@ -12,6 +12,7 @@ import 'package:dentpass/screens/slot_detail_screen.dart';
 import 'package:dentpass/screens/verify_gate.dart';
 import 'package:dentpass/services/notifications.dart';
 import 'package:dentpass/services/shared_link.dart';
+import 'package:dentpass/theme.dart';
 import 'package:dentpass/ui/feedback.dart';
 
 /// The four tabs every member sees. Posting needs the verified mark.
@@ -101,16 +102,81 @@ class _HomeShellState extends State<HomeShell> {
 
     return Scaffold(
       body: IndexedStack(index: _tab == 0 ? 0 : 1, children: [explore, other]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: visible.contains(_tab) ? visible.indexOf(_tab) : 0,
-        onDestinationSelected: (i) => _go(visible[i]),
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: t.tabExplore),
-          if (canPost)
-            NavigationDestination(icon: const Icon(Icons.add_box_outlined), selectedIcon: const Icon(Icons.add_box), label: t.tabPost),
-          NavigationDestination(icon: const Icon(Icons.event_note_outlined), selectedIcon: const Icon(Icons.event_note), label: t.tabBookings),
-          NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: t.tabProfile),
+      bottomNavigationBar: FloatingNav(
+        selected: visible.contains(_tab) ? visible.indexOf(_tab) : 0,
+        onSelect: (i) => _go(visible[i]),
+        items: [
+          (Icons.explore_outlined, Icons.explore, t.tabExplore),
+          if (canPost) (Icons.add_circle_outline, Icons.add_circle, t.tabPost),
+          (Icons.event_note_outlined, Icons.event_note, t.tabBookings),
+          (Icons.person_outline, Icons.person, t.tabProfile),
         ],
+      ),
+    );
+  }
+}
+
+/// The tab bar: a white pill floating over the page. Every tab keeps its name, and the
+/// open one sits on a mint circle, so it is always clear where you are.
+class FloatingNav extends StatelessWidget {
+  const FloatingNav({super.key, required this.items, required this.selected, required this.onSelect});
+  final List<(IconData, IconData, String)> items;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: AppColors.ground,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Container(
+            height: 70,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), boxShadow: softShadow),
+            child: Row(children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: Semantics(
+                    selected: i == selected,
+                    button: true,
+                    label: items[i].$3,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => onSelect(i),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutCubic,
+                          width: i == selected ? 52 : 36,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: i == selected ? AppColors.mint : Colors.transparent,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Icon(i == selected ? items[i].$2 : items[i].$1,
+                              size: 22, color: i == selected ? AppColors.ink : AppColors.body),
+                        ),
+                        const SizedBox(height: 3),
+                        ExcludeSemantics(
+                          child: Text(items[i].$3,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: i == selected ? FontWeight.w800 : FontWeight.w600,
+                                color: i == selected ? AppColors.ink : AppColors.body,
+                              )),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+        ),
       ),
     );
   }

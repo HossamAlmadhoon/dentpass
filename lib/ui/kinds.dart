@@ -5,17 +5,20 @@ import 'package:dentpass/l10n/app_localizations.dart';
 import 'package:dentpass/theme.dart';
 
 class KindStyle {
-  const KindStyle(this.tint, this.ink, this.icon);
+  const KindStyle(this.tint, this.ink, this.icon, this.art);
   final Color tint;
   final Color ink;
   final IconData icon;
+
+  /// The kind's artwork (assets/art), shown when a slot has no photos.
+  final String art;
 }
 
 KindStyle kindStyle(SlotKind k) => switch (k) {
-      SlotKind.observe => const KindStyle(AppColors.nileTint, AppColors.nile, Icons.visibility_outlined),
-      SlotKind.course => const KindStyle(AppColors.nileTint, AppColors.nile, Icons.school_outlined),
-      SlotKind.rent => const KindStyle(AppColors.blueTint, AppColors.blue, Icons.chair_outlined),
-      SlotKind.cover => const KindStyle(AppColors.amberTint, AppColors.amber, Icons.swap_horiz),
+      SlotKind.observe => const KindStyle(AppColors.studio, AppColors.ink, Icons.visibility_outlined, 'assets/art/observe.png'),
+      SlotKind.course => const KindStyle(AppColors.studio, AppColors.ink, Icons.school_outlined, 'assets/art/course.png'),
+      SlotKind.rent => const KindStyle(AppColors.studio, AppColors.ink, Icons.chair_outlined, 'assets/art/rent.png'),
+      SlotKind.cover => const KindStyle(AppColors.studio, AppColors.ink, Icons.swap_horiz, 'assets/art/cover.png'),
     };
 
 String kindName(AppLocalizations t, SlotKind k) => switch (k) {

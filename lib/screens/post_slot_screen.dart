@@ -262,9 +262,9 @@ class _PostSlotScreenState extends State<PostSlotScreen> {
                 crossAxisCount: 2,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 1.9,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.8,
                 children: [
                   for (final k in SlotKind.values) _KindOption(kind: k, selected: _kind == k, onTap: () => _setKind(k)),
                 ],
@@ -521,36 +521,71 @@ class _KindOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final ks = kindStyle(kind);
-    return Material(
-      color: selected ? ks.tint : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: selected ? ks.ink : AppColors.field, width: selected ? 2 : 1.5),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Row(children: [
-                Icon(ks.icon, size: 18, color: selected ? ks.ink : AppColors.muted),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(kindName(t, kind),
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.ink : Colors.white,
+          borderRadius: BorderRadius.circular(26),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(26),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(
+                  child: Stack(children: [
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: selected ? const Color(0xFF1E262D) : AppColors.studio,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        padding: const EdgeInsets.all(10),
+                        child: AnimatedScale(
+                          scale: selected ? 1.06 : 1,
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutBack,
+                          child: Image.asset(ks.art, fit: BoxFit.contain, excludeFromSemantics: true),
+                        ),
+                      ),
+                    ),
+                    if (selected)
+                      PositionedDirectional(
+                        top: 8,
+                        end: 8,
+                        child: Container(
+                          width: 26,
+                          height: 26,
+                          decoration: const BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
+                          child: const Icon(Icons.check_rounded, size: 17, color: AppColors.ink),
+                        ),
+                      ),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 10, 6, 4),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(kindName(t, kind),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.ink)),
+                    const SizedBox(height: 2),
+                    Text(kindLine(t, kind),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 12, height: 1.35, color: selected ? const Color(0xFFB9C4CD) : AppColors.muted)),
+                  ]),
                 ),
               ]),
-              const SizedBox(height: 4),
-              Text(kindLine(t, kind),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, height: 1.3, color: selected ? ks.ink : AppColors.muted)),
-            ],
+            ),
           ),
         ),
       ),

@@ -141,6 +141,7 @@ class _MemberScreenState extends State<MemberScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: SlotCard(
+                    compact: true,
                       slot: s,
                       onTap: () => Navigator.push(
                         context,

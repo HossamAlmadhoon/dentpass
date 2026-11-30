@@ -83,7 +83,7 @@ void main() {
     testWidgets('sign-in screen ($lang)', (tester) async {
       await _phone(tester);
       final restore = _ignoreOverflow();
-      await tester.pumpWidget(_app(const SignInScreen(), lang));
+      await tester.pumpWidget(_app(const SignInScreen(showWelcome: false), lang));
       await tester.pumpAndSettle();
       expect(find.byType(TextFormField), findsNWidgets(2));
       final t = lookupAppLocalizations(Locale(lang));
@@ -198,10 +198,32 @@ void main() {
       restore();
     });
 
+    testWidgets('welcome, then a swipe to the form ($lang)', (tester) async {
+      await _phone(tester);
+      final restore = _ignoreOverflow();
+      await tester.pumpWidget(MaterialApp(
+        locale: Locale(lang),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        // Motion off, so the floating cards hold still and the test can settle
+        builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: child!),
+        home: const SignInScreen(),
+      ));
+      await tester.pumpAndSettle();
+      final t = lookupAppLocalizations(Locale(lang));
+      expect(find.text(t.welcomeTitle), findsOneWidget);
+      expect(find.byType(TextFormField), findsNothing);
+      await tester.tap(find.text(t.welcomeStart));
+      await tester.pumpAndSettle();
+      expect(find.text(t.signUpTitle), findsOneWidget, reason: 'swiping starts a new account');
+      expect(find.byType(TextFormField), findsNWidgets(2));
+      restore();
+    });
+
     testWidgets('sign-up needs the terms agreed ($lang)', (tester) async {
       await _phone(tester);
       final restore = _ignoreOverflow();
-      await tester.pumpWidget(_app(const SignInScreen(), lang));
+      await tester.pumpWidget(_app(const SignInScreen(showWelcome: false), lang));
       await tester.pumpAndSettle();
       final t = lookupAppLocalizations(Locale(lang));
       await tester.tap(find.text(t.noAccount));

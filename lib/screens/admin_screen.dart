@@ -471,6 +471,7 @@ class _SlotsState extends State<_Slots> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: SlotCard(
+                    compact: true,
                     slot: s,
                     onTap: () {},
                     trailing: Align(

@@ -58,11 +58,6 @@ class _HomeHeaderState extends State<HomeHeader> {
     super.dispose();
   }
 
-  String _firstName(String full) {
-    final parts = full.replaceAll(RegExp(r'^(Dr\.?|د\.?)\s*', caseSensitive: false), '').trim().split(RegExp(r'\s+'));
-    return parts.isEmpty ? full : parts.first;
-  }
-
   Future<void> _open(Widget screen) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
     if (mounted) setState(() => _home = repo.home());
@@ -72,12 +67,6 @@ class _HomeHeaderState extends State<HomeHeader> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Text(t.hello(_firstName(widget.profile.fullName)),
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.15)),
-      ),
-      const SizedBox(height: 12),
       FutureBuilder<HomeSummary>(
         future: _home,
         builder: (context, snap) {
@@ -136,6 +125,12 @@ class _HomeHeaderState extends State<HomeHeader> {
   }
 }
 
+/// "Dr. Mona Adel" → "Mona", for the greeting.
+String firstName(String full) {
+  final parts = full.replaceAll(RegExp(r'^(Dr\.?|د\.?)\s*', caseSensitive: false), '').trim().split(RegExp(r'\s+'));
+  return parts.isEmpty ? full : parts.first;
+}
+
 String _relativeDay(BuildContext context, DateTime d) => '${dayText(context, d)} ${time(context, d)}';
 
 class _NextSlotCard extends StatelessWidget {
@@ -157,54 +152,74 @@ class _NextSlotCard extends StatelessWidget {
 
     return Material(
       color: AppColors.ink,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(28),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Text(t.yourNextSlot, style: const TextStyle(color: Color(0xFFC9D1CB), fontWeight: FontWeight.w600)),
-              const Spacer(),
+        child: Stack(children: [
+          // The kind's figure peeks in from the corner
+          PositionedDirectional(
+            end: -18,
+            top: -10,
+            child: Opacity(
+              opacity: .9,
+              child: Image.asset(ks.art, width: 120, height: 120, fit: BoxFit.contain, excludeFromSemantics: true),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 8),
+                Text(t.yourNextSlot, style: const TextStyle(color: Color(0xFFC9D3DB), fontWeight: FontWeight.w600)),
+              ]),
+              const SizedBox(height: 10),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: ks.tint, borderRadius: BorderRadius.circular(999)),
-                child: Text(badge, style: TextStyle(color: ks.ink, fontWeight: FontWeight.w800, fontSize: 13)),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(999)),
+                child: Text(badge, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 13)),
               ),
-            ]),
-            const SizedBox(height: 10),
-            Text(next.title,
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 80),
+                child: Text(next.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, height: 1.3)),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                [
+                  // The day is in the badge above; here only the hours
+                  hoursText(context, next.startsAt, next.endsAt),
+                  next.hostName,
+                  next.address.isNotEmpty ? next.address : areaName(context, next.area),
+                ].where((s) => s.isNotEmpty).join('  ·  '),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800, height: 1.2)),
-            const SizedBox(height: 4),
-            Text(
-              [
-                // The day is in the badge above; here only the hours
-                hoursText(context, next.startsAt, next.endsAt),
-                next.hostName,
-                next.address.isNotEmpty ? next.address : areaName(context, next.area),
-              ].where((s) => s.isNotEmpty).join(' · '),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xFFC9D1CB), height: 1.4),
-            ),
-            const SizedBox(height: 14),
-            Row(children: [
-              if (next.lat != null && next.lng != null)
-                _CardAction(
-                  icon: Icons.directions_outlined,
-                  label: t.directions,
-                  onTap: () => launchUrl(mapsLink(next.lat!, next.lng!), mode: LaunchMode.externalApplication),
-                ),
-              if (next.hostPhone != null) ...[
-                _CardAction(icon: Icons.call_outlined, label: t.call, onTap: () => callNumber(next.hostPhone!)),
-                _CardAction(icon: Icons.chat_outlined, label: t.whatsapp, onTap: () => openWhatsApp(next.hostPhone!)),
-              ],
+                style: const TextStyle(color: Color(0xFFC9D3DB), height: 1.5),
+              ),
+              const SizedBox(height: 16),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                if (next.lat != null && next.lng != null)
+                  _CardAction(
+                    icon: Icons.near_me_outlined,
+                    label: t.directions,
+                    onTap: () => launchUrl(mapsLink(next.lat!, next.lng!), mode: LaunchMode.externalApplication),
+                  ),
+                if (next.hostPhone != null) ...[
+                  _CardAction(icon: Icons.call_outlined, label: t.call, onTap: () => callNumber(next.hostPhone!)),
+                  _CardAction(icon: Icons.chat_outlined, label: t.whatsapp, onTap: () => openWhatsApp(next.hostPhone!)),
+                ],
+              ]),
             ]),
-          ]),
-        ),
+          ),
+        ]),
       ),
     );
   }
@@ -217,19 +232,23 @@ class _CardAction extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsetsDirectional.only(end: 8),
-        child: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 40),
-            foregroundColor: Colors.white,
-            side: const BorderSide(color: Color(0xFF56616B)),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(fontSize: 13.5, fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) => Material(
+        color: const Color(0x1FFFFFFF),
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 18, color: AppColors.mint),
+                const SizedBox(width: 8),
+                Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5)),
+              ]),
+            ),
           ),
-          onPressed: onTap,
-          icon: Icon(icon, size: 18),
-          label: Text(label),
         ),
       );
 }
@@ -244,18 +263,30 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: tint,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(children: [
-              Icon(icon, color: color),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+                child: Icon(icon, color: color, size: 22),
+              ),
               const SizedBox(width: 12),
-              Expanded(child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700, height: 1.4))),
-              Icon(Icons.chevron_right, color: color),
+              Expanded(child: Text(text, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700, height: 1.45))),
+              const SizedBox(width: 8),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(color: AppColors.ink, shape: BoxShape.circle),
+                child: Icon(Directionality.of(context) == TextDirection.rtl ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
+                    color: Colors.white, size: 18),
+              ),
             ]),
           ),
         ),
@@ -324,7 +355,7 @@ class _NotificationsPromptState extends State<_NotificationsPrompt> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Icon(Icons.notifications_active_outlined, color: AppColors.nile),
@@ -360,7 +391,7 @@ class _RateCard extends StatelessWidget {
     final t = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(t.howWasIt, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 2),

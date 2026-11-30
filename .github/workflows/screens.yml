@@ -29,10 +29,7 @@ jobs:
       - name: Get the app's typeface
         run: |
           mkdir -p screenshots/fonts
-          for w in Regular Medium SemiBold Bold; do
-            curl -sSfL -o "screenshots/fonts/IBMPlexSansArabic-$w.ttf" \
-              "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-$w.ttf"
-          done
+          cp google_fonts/Alexandria-*.ttf screenshots/fonts/
           ls -la screenshots/fonts
 
       - name: Render the screens

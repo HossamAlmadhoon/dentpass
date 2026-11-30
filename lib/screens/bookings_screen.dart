@@ -110,6 +110,7 @@ class _MyBookingsState extends State<_MyBookings> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: SlotCard(
+                    compact: true,
                     slot: b.slot!,
                     trailing: _trailing(b, rated),
                     onTap: () async {
@@ -169,6 +170,7 @@ class _MyPostsState extends State<_MyPosts> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: SlotCard(
+                    compact: true,
                     slot: h.slot,
                     trailing: Text(
                       !h.slot.isOpen

@@ -21,6 +21,7 @@ dependencies:
   latlong2: ^0.9.1
   geolocator: ^14.0.0
   web: ^1.1.0
+  http: ^1.2.0
 
 dev_dependencies:
   flutter_test:
@@ -33,3 +34,5 @@ flutter:
   # The app's typeface, bundled (Arabic + Latin only) so it doesn't wait on Google Fonts. Licence: google_fonts/OFL.txt
   assets:
     - google_fonts/
+    # Artwork for the four kinds of slot (source SVGs in design/art)
+    - assets/art/

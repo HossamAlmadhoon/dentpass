@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:dentpass/data/areas.dart';
 import 'package:dentpass/data/models.dart';
+import 'package:dentpass/data/repo.dart';
 import 'package:dentpass/l10n/app_localizations.dart';
 import 'package:dentpass/theme.dart';
 import 'package:dentpass/ui/format.dart';
@@ -118,20 +119,33 @@ class ErrorView extends StatelessWidget {
 }
 
 class EmptyView extends StatelessWidget {
-  const EmptyView({super.key, required this.text, this.actionLabel, this.onAction});
+  const EmptyView({super.key, required this.text, this.actionLabel, this.onAction, this.art = 'assets/art/observe.png'});
   final String text;
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Artwork above the text; null for none.
+  final String? art;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
       child: Column(
         children: [
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: AppColors.body)),
+          if (art != null) ...[
+            Container(
+              width: 132,
+              height: 132,
+              decoration: const BoxDecoration(color: AppColors.studio, shape: BoxShape.circle),
+              padding: const EdgeInsets.all(18),
+              child: Image.asset(art!),
+            ),
+            const SizedBox(height: 18),
+          ],
+          Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.5, color: AppColors.body)),
           if (actionLabel != null) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             FilledButton(onPressed: onAction, child: Text(actionLabel!)),
           ],
         ],
@@ -222,133 +236,211 @@ String priceText(BuildContext context, int amount) {
   return amount == 0 ? t.free : t.priceEgp(money(context, amount));
 }
 
-/// A slot shown as a ticket: the date on a coloured stub, the details beside it.
+/// A slot's picture: the host's first photo, or the artwork for its kind on the studio grey.
+class SlotMedia extends StatelessWidget {
+  const SlotMedia({super.key, required this.slot, this.radius = 22, this.artScale = 0.78});
+  final Slot slot;
+  final double radius;
+  final double artScale;
+
+  @override
+  Widget build(BuildContext context) {
+    final ks = kindStyle(slot.kind);
+    final art = LayoutBuilder(
+      builder: (context, c) => Container(
+        color: AppColors.studio,
+        alignment: Alignment.center,
+        child: Image.asset(ks.art, height: c.maxHeight * artScale, fit: BoxFit.contain, gaplessPlayback: true),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: slot.photoPaths.isEmpty
+          ? art
+          : Image.network(
+              repo.photoUrl(slot.photoPaths.first),
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stack) => art,
+            ),
+    );
+  }
+}
+
+/// A small frosted label over a picture.
+class GlassTag extends StatelessWidget {
+  const GlassTag({super.key, required this.child, this.dark = false});
+  final Widget child;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: dark ? AppColors.ink : Colors.white.withValues(alpha: 0.9),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: dark ? Colors.white : AppColors.ink),
+          child: child,
+        ),
+      );
+}
+
+/// A slot as a card. The large card leads with the picture; [compact] is a row for lists.
 class SlotCard extends StatelessWidget {
-  const SlotCard({super.key, required this.slot, required this.onTap, this.trailing, this.distanceKm});
+  const SlotCard({super.key, required this.slot, required this.onTap, this.trailing, this.distanceKm, this.compact = false});
   final Slot slot;
   final VoidCallback onTap;
   final Widget? trailing;
   final double? distanceKm;
+  final bool compact;
+
+  String _meta(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return [
+      slot.hostName,
+      areaName(context, slot.area),
+      if (distanceKm != null) t.kmAway(distanceKm!.toStringAsFixed(1)),
+    ].where((s) => s.isNotEmpty).join(Localizations.localeOf(context).languageCode == 'ar' ? '، ' : ', ');
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => compact ? _row(context) : _card(context);
+
+  Widget _price(BuildContext context, {double size = 18}) {
+    final t = AppLocalizations.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+      Text(priceText(context, slot.priceEgp), style: TextStyle(fontSize: size, fontWeight: FontWeight.w800)),
+      if (slot.negotiable)
+        Text(t.negotiable, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.nile)),
+    ]);
+  }
+
+  Widget _card(BuildContext context) {
     final t = AppLocalizations.of(context);
     final ks = kindStyle(slot.kind);
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                width: 68,
-                color: ks.tint,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(dayLabel(context, slot.startsAt),
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ks.ink)),
-                    Text(dayOfMonth(context, slot.startsAt),
-                        style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1.1, color: ks.ink)),
-                    Text(monthShort(context, slot.startsAt),
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ks.ink)),
-                  ],
-                ),
+    final few = slot.kind != SlotKind.cover && !slot.isFull && slot.placesLeft <= 1;
+    return Container(
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30), boxShadow: softShadow),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(30),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              AspectRatio(
+                aspectRatio: 16 / 10,
+                child: Stack(fit: StackFit.expand, children: [
+                  Hero(tag: 'slot-media-${slot.id}', child: SlotMedia(slot: slot)),
+                  PositionedDirectional(
+                    top: 12,
+                    start: 12,
+                    child: GlassTag(child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(ks.icon, size: 15, color: AppColors.ink),
+                      const SizedBox(width: 6),
+                      Text(kindName(t, slot.kind)),
+                    ])),
+                  ),
+                  PositionedDirectional(
+                    top: 12,
+                    end: 12,
+                    child: GlassTag(child: Text('${dayLabel(context, slot.startsAt)} ${dayOfMonth(context, slot.startsAt)}')),
+                  ),
+                  PositionedDirectional(
+                    bottom: 12,
+                    start: 12,
+                    child: GlassTag(dark: true, child: Text('${time(context, slot.startsAt)}  ${availabilityText(t, slot)}',
+                        style: TextStyle(color: few ? AppColors.mint : Colors.white))),
+                  ),
+                ]),
               ),
-              const _Perforation(),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Icon(ks.icon, size: 16, color: ks.ink),
-                        const SizedBox(width: 6),
-                        Text(kindName(t, slot.kind),
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ks.ink)),
-                      ]),
-                      const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 14, 8, 6),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(slot.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.25)),
-                      const SizedBox(height: 2),
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.35)),
+                      const SizedBox(height: 4),
                       Row(children: [
                         Flexible(
-                          child: Text(
-                            [
-                              slot.hostName,
-                              areaName(context, slot.area),
-                              if (distanceKm != null) t.kmAway(distanceKm!.toStringAsFixed(1)),
-                            ].where((s) => s.isNotEmpty).join(Localizations.localeOf(context).languageCode == 'ar' ? '، ' : ', '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, color: AppColors.muted),
-                          ),
+                          child: Text(_meta(context),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 13, color: AppColors.muted)),
                         ),
                         if (slot.hostName.isNotEmpty) ...[
                           const SizedBox(width: 6),
                           RatingLine(rating: slot.hostRating, count: slot.hostReviews, compact: true),
                         ],
                       ]),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: trailing ??
-                                Text('${time(context, slot.startsAt)} · ${availabilityText(t, slot)}',
-                                    style: const TextStyle(
-                                        fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.body)),
-                          ),
-                          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                            Text(priceText(context, slot.priceEgp),
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                            if (slot.negotiable)
-                              Text(t.negotiable,
-                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.nile)),
-                          ]),
-                        ],
-                      ),
-                    ],
+                      if (trailing != null) ...[const SizedBox(height: 10), trailing!],
+                    ]),
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  _price(context),
+                ]),
               ),
-            ],
+            ]),
           ),
         ),
       ),
     );
   }
-}
 
-class _Perforation extends StatelessWidget {
-  const _Perforation();
-
-  @override
-  Widget build(BuildContext context) => const SizedBox(width: 2, child: CustomPaint(painter: _DashPainter()));
-}
-
-class _DashPainter extends CustomPainter {
-  const _DashPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.line
-      ..strokeWidth = 2;
-    for (double y = 4; y < size.height - 4; y += 9) {
-      canvas.drawLine(Offset(1, y), Offset(1, y + 5), paint);
-    }
+  Widget _row(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return Container(
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: lightShadow),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                width: 88,
+                height: 88,
+                child: SlotMedia(slot: slot, radius: 18, artScale: 0.86),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${kindName(t, slot.kind)}  ${dayLabel(context, slot.startsAt)} ${dayOfMonth(context, slot.startsAt)} ${monthShort(context, slot.startsAt)}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted)),
+                  const SizedBox(height: 2),
+                  Text(slot.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, height: 1.35)),
+                  const SizedBox(height: 2),
+                  Text(_meta(context),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(
+                      child: trailing ??
+                          Text('${time(context, slot.startsAt)}  ${availabilityText(t, slot)}',
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.body)),
+                    ),
+                    _price(context, size: 14.5),
+                  ]),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Pick a photo from the gallery or camera. Shows whether one is already added.
@@ -713,4 +805,250 @@ Future<String?> askText(BuildContext context,
       ],
     ),
   );
+}
+
+/// A white round icon button (dark: ink with white icon). [dot] marks something new.
+class RoundButton extends StatelessWidget {
+  const RoundButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.badge = 0,
+    this.dot = false,
+    this.dark = false,
+    this.size = 50,
+  });
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final int badge;
+  final bool dot;
+  final bool dark;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: Material(
+          color: dark ? AppColors.ink : Colors.white,
+          shape: const CircleBorder(),
+          elevation: dark ? 0 : 0,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: dark ? null : lightShadow),
+              child: Stack(alignment: Alignment.center, children: [
+                Badge(
+                  isLabelVisible: badge > 0,
+                  backgroundColor: AppColors.mint,
+                  textColor: AppColors.ink,
+                  label: Text('$badge'),
+                  child: Icon(icon, size: 22, color: dark ? Colors.white : AppColors.ink),
+                ),
+                if (dot)
+                  PositionedDirectional(
+                    top: size * 0.26,
+                    end: size * 0.28,
+                    child: Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: AppColors.danger,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fades and lifts its child into place, a little after the ones before it.
+class Appear extends StatefulWidget {
+  const Appear({super.key, required this.child, this.index = 0});
+  final Widget child;
+  final int index;
+
+  @override
+  State<Appear> createState() => _AppearState();
+}
+
+class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 460));
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(Duration(milliseconds: 60 * widget.index.clamp(0, 6)), () {
+      if (mounted) _c.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return widget.child;
+    final a = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+    return FadeTransition(
+      opacity: a,
+      child: SlideTransition(position: Tween(begin: const Offset(0, 0.06), end: Offset.zero).animate(a), child: widget.child),
+    );
+  }
+}
+
+/// The big dark action: a mint handle to drag across, or just tap.
+class SwipeToStart extends StatefulWidget {
+  const SwipeToStart({super.key, required this.label, required this.onDone, this.icon = Icons.arrow_forward_rounded, this.light = false});
+  final String label;
+  final VoidCallback onDone;
+  final IconData icon;
+
+  /// Frosted, for dark backgrounds.
+  final bool light;
+
+  @override
+  State<SwipeToStart> createState() => _SwipeToStartState();
+}
+
+class _SwipeToStartState extends State<SwipeToStart> with TickerProviderStateMixin {
+  double _drag = 0;
+  late final AnimationController _hint = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400), value: 1);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The arrows pulse, unless motion is turned off
+    if (MediaQuery.of(context).disableAnimations) {
+      _hint.value = 1;
+    } else if (!_hint.isAnimating) {
+      _hint.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _hint.dispose();
+    super.dispose();
+  }
+
+  void _finish() {
+    setState(() => _drag = 0);
+    widget.onDone();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    const knob = 54.0;
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: GestureDetector(
+        onTap: _finish,
+        child: LayoutBuilder(builder: (context, c) {
+          final max = c.maxWidth - knob - 12;
+          return Container(
+            height: 66,
+            decoration: BoxDecoration(
+              color: widget.light ? Colors.white.withValues(alpha: 0.12) : AppColors.ink,
+              borderRadius: BorderRadius.circular(999),
+              border: widget.light ? Border.all(color: Colors.white.withValues(alpha: 0.2)) : null,
+            ),
+            child: Stack(alignment: Alignment.center, children: [
+              Text(widget.label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+              PositionedDirectional(
+                end: 18,
+                child: FadeTransition(
+                  opacity: Tween(begin: 0.35, end: 1.0).animate(_hint),
+                  child: Icon(rtl ? Icons.keyboard_double_arrow_left_rounded : Icons.keyboard_double_arrow_right_rounded,
+                      color: Colors.white),
+                ),
+              ),
+              PositionedDirectional(
+                start: 6 + _drag,
+                child: GestureDetector(
+                  onHorizontalDragUpdate: (d) => setState(() => _drag = (_drag + (rtl ? -d.delta.dx : d.delta.dx)).clamp(0, max)),
+                  onHorizontalDragEnd: (_) => _drag > max * 0.6 ? _finish() : setState(() => _drag = 0),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    width: knob,
+                    height: knob,
+                    decoration: const BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
+                    child: Icon(rtl ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded, color: AppColors.ink),
+                  ),
+                ),
+              ),
+            ]),
+          );
+        }),
+      ),
+    );
+  }
+}
+
+/// Where a booking is: done steps ticked, the current one ringed.
+class StepTracker extends StatelessWidget {
+  const StepTracker({super.key, required this.steps, required this.current});
+  final List<String> steps;
+
+  /// Index of the step in progress; steps before it are done. steps.length = all done.
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [
+      for (var i = 0; i < steps.length; i++) ...[
+        Expanded(
+          child: Column(children: [
+            Row(children: [
+              Expanded(child: Container(height: 3, color: i == 0 ? Colors.transparent : (i <= current ? AppColors.ink : AppColors.track))),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: i < current ? AppColors.ink : (i == current ? AppColors.mint : AppColors.track),
+                  border: i == current ? Border.all(color: AppColors.ink, width: 2) : null,
+                ),
+                child: i < current ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
+              ),
+              Expanded(
+                  child: Container(
+                      height: 3,
+                      color: i == steps.length - 1 ? Colors.transparent : (i < current ? AppColors.ink : AppColors.track))),
+            ]),
+            const SizedBox(height: 6),
+            Text(steps[i],
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: i == current ? FontWeight.w800 : FontWeight.w600,
+                  color: i <= current ? AppColors.ink : AppColors.muted,
+                )),
+          ]),
+        ),
+      ],
+    ]);
+  }
 }

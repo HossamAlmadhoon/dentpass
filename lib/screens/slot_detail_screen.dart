@@ -159,81 +159,170 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
         final isHost = slot.hostId == widget.profile.id;
 
         final going = isHost || booking?.status == BookingStatus.accepted;
+        final rtl = Directionality.of(context) == TextDirection.rtl;
+        final progress = isHost ? null : _progress(context, slot, booking, snap.data!.rated);
+        final media = MediaQuery.of(context);
         return Scaffold(
-          appBar: AppBar(actions: [
-            if (slot.isOpen && !slot.hasEnded)
-              IconButton(tooltip: t.share, onPressed: () => shareSlot(context, slot), icon: const Icon(Icons.share_outlined)),
-            if (!isHost)
-              PopupMenuButton<String>(
-                onSelected: (_) => showReportSheet(context, slotId: slot.id, memberId: slot.hostId, title: t.reportSlot),
-                itemBuilder: (_) => [PopupMenuItem(value: 'report', child: Text(t.reportSlot))],
-              ),
-          ]),
           body: RefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              padding: const EdgeInsets.only(bottom: 28),
               children: [
-                if (slot.isCancelled) ...[
-                  CancelledBanner(slot: slot, byYou: isHost),
-                  const SizedBox(height: 12),
-                ],
-                if (booking != null && booking.confirmNeeded && booking.status == BookingStatus.accepted) ...[
-                  _ConfirmChange(booking: booking, slot: slot, onDone: _reload, onCancel: () => _cancel(booking, slot)),
-                  const SizedBox(height: 12),
-                ],
-                if (!isHost && booking != null && booking.isHeld && booking.money != 'none') ...[
-                  _HeldBox(slot: slot, booking: booking, profile: widget.profile, onChanged: _reload),
-                  const SizedBox(height: 12),
-                ],
-                if (!isHost && booking != null && !booking.isHeld && booking.status == BookingStatus.accepted &&
-                    !slot.hasEnded && !slot.isCancelled) ...[
-                  _CheckinCard(bookingId: booking.id),
-                  const SizedBox(height: 12),
-                ],
-                if (booking != null && booking.refundDue) ...[
-                  _RefundDue(booking: booking, onDone: _reload),
-                  const SizedBox(height: 12),
-                ],
-                if (slot.photoPaths.isNotEmpty) ...[
-                  PhotoGallery(urls: [for (final p in slot.photoPaths) repo.photoUrl(p)], tint: ks.tint),
-                  const SizedBox(height: 12),
-                ],
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(color: ks.tint, borderRadius: BorderRadius.circular(20)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Icon(ks.icon, size: 18, color: ks.ink),
-                        const SizedBox(width: 6),
-                        Text(kindName(t, slot.kind),
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ks.ink)),
+                // The picture (or the kind's art) carries over from the card that was tapped
+                SizedBox(
+                  height: 330 + media.padding.top,
+                  child: Stack(fit: StackFit.expand, children: [
+                    Hero(
+                      tag: 'slot-media-${slot.id}',
+                      child: SlotMedia(slot: slot, radius: 0, artScale: 0.62),
+                    ),
+                    // A soft fade so the round buttons read on any photo
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.center,
+                          colors: [Color(0x33000000), Color(0x00000000)],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      top: media.padding.top + 12,
+                      child: Row(children: [
+                        RoundButton(
+                          icon: rtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+                          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                          onTap: () => Navigator.maybePop(context),
+                        ),
+                        const Spacer(),
+                        if (slot.isOpen && !slot.hasEnded)
+                          RoundButton(icon: Icons.ios_share_rounded, tooltip: t.share, onTap: () => shareSlot(context, slot)),
+                        if (!isHost) ...[
+                          const SizedBox(width: 10),
+                          RoundButton(
+                            icon: Icons.flag_outlined,
+                            tooltip: t.reportSlot,
+                            onTap: () => showReportSheet(context, slotId: slot.id, memberId: slot.hostId, title: t.reportSlot),
+                          ),
+                        ],
                       ]),
-                      const SizedBox(height: 6),
-                      Text(slot.title, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1.15)),
-                      const SizedBox(height: 16),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(12),
+                    ),
+                    PositionedDirectional(
+                      start: 20,
+                      bottom: 18,
+                      child: Row(children: [
+                        GlassTag(
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(ks.icon, size: 15, color: AppColors.ink),
+                            const SizedBox(width: 6),
+                            Text(kindName(t, slot.kind)),
+                          ]),
+                        ),
+                        if (slot.photoPaths.length > 1) ...[
+                          const SizedBox(width: 8),
+                          GlassTag(
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              const Icon(Icons.photo_library_outlined, size: 15, color: AppColors.ink),
+                              const SizedBox(width: 6),
+                              Text('${slot.photoPaths.length}'),
+                            ]),
+                          ),
+                        ],
+                      ]),
+                    ),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(slot.title,
+                        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.3, letterSpacing: -0.4)),
+                    const SizedBox(height: 16),
+                    // When, time and price at a glance
+                    Row(children: [
+                      Expanded(
+                        child: _FactTile(
+                          icon: Icons.calendar_today_outlined,
+                          label: dayLabel(context, slot.startsAt),
+                          value: '${dayOfMonth(context, slot.startsAt)} ${monthShort(context, slot.startsAt)}',
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _FactTile(
+                          icon: Icons.schedule_rounded,
+                          label: t.when,
+                          value: time(context, slot.startsAt),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _FactTile(
+                          icon: Icons.payments_outlined,
+                          label: slot.kind == SlotKind.cover ? t.pay : t.price,
+                          value: priceText(context, slot.priceEgp),
+                          dark: true,
+                        ),
+                      ),
+                    ]),
+                    if (progress != null) ...[
+                      const SizedBox(height: 14),
+                      progress,
+                    ],
+                    if (slot.isCancelled) ...[
+                      const SizedBox(height: 14),
+                      CancelledBanner(slot: slot, byYou: isHost),
+                    ],
+                    if (booking != null && booking.confirmNeeded && booking.status == BookingStatus.accepted) ...[
+                      const SizedBox(height: 14),
+                      _ConfirmChange(booking: booking, slot: slot, onDone: _reload, onCancel: () => _cancel(booking, slot)),
+                    ],
+                    if (!isHost && booking != null && booking.isHeld && booking.money != 'none') ...[
+                      const SizedBox(height: 14),
+                      _HeldBox(slot: slot, booking: booking, profile: widget.profile, onChanged: _reload),
+                    ],
+                    if (!isHost && booking != null && !booking.isHeld && booking.status == BookingStatus.accepted &&
+                        !slot.hasEnded && !slot.isCancelled) ...[
+                      const SizedBox(height: 14),
+                      _CheckinCard(bookingId: booking.id),
+                    ],
+                    if (booking != null && booking.refundDue) ...[
+                      const SizedBox(height: 14),
+                      _RefundDue(booking: booking, onDone: _reload),
+                    ],
+                    if (!isHost && booking?.status == BookingStatus.accepted && slot.kind != SlotKind.cover &&
+                        !booking!.isHeld && booking.totalEgp > 0) ...[
+                      const SizedBox(height: 14),
+                      _PayBox(slot: slot, booking: booking, onChanged: _reload),
+                    ],
+                    const SizedBox(height: 14),
+                    // The host
+                    Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(24),
                         onTap: () => _openHost(slot),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.all(14),
                           child: Row(children: [
                             Avatar(
                               name: slot.hostName,
                               photoUrl: slot.hostAvatar == null ? null : repo.avatarUrl(slot.hostAvatar!),
+                              radius: 24,
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 NameWithMark(
                                   name: slot.hostName,
                                   verified: true,
                                   markSize: 15,
-                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
                                 ),
-                                const SizedBox(height: 2),
+                                const SizedBox(height: 3),
                                 if (slot.hostReviews > 0 && slot.hostRating != null)
                                   Row(children: [
                                     Stars(rating: slot.hostRating!, size: 15),
@@ -248,92 +337,146 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                                       style: const TextStyle(fontSize: 12.5, color: AppColors.amber, fontWeight: FontWeight.w600)),
                               ]),
                             ),
-                            const Icon(Icons.chevron_right, color: AppColors.muted),
+                            if (slot.hostPhone != null) ...[
+                              RoundButton(icon: Icons.call_outlined, tooltip: t.callHost, onTap: () => callNumber(slot.hostPhone!), size: 44),
+                              const SizedBox(width: 8),
+                              RoundButton(
+                                icon: Icons.chat_outlined,
+                                tooltip: t.whatsapp,
+                                onTap: () => openWhatsApp(slot.hostPhone!),
+                                size: 44,
+                                dark: true,
+                              ),
+                            ] else
+                              Icon(rtl ? Icons.chevron_left : Icons.chevron_right, color: AppColors.muted),
                           ]),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      FactRow(label: t.when, value: whenText(context, slot.startsAt, slot.endsAt)),
-                      FactRow(
-                        label: t.where,
-                        value: slot.address.isNotEmpty
-                            ? '${areaName(context, slot.area)}\n${slot.address}'
-                            : '${areaName(context, slot.area)}\n${t.addressAfterAccept}',
-                      ),
-                      FactRow(
-                        label: slot.kind == SlotKind.cover ? t.pay : t.price,
-                        value: priceText(context, slot.priceEgp),
-                        note: _priceNote(context, slot, booking, snap.data!.feePercent),
-                        noteColor: slot.negotiable ? AppColors.nile : null,
-                      ),
-                      FactRow(
-                        label: t.places,
-                        value: slot.kind == SlotKind.cover && slot.needRole != null
-                            ? t.needRoleLine(roleName(t, slot.needRole!))
-                            : availabilityText(t, slot),
-                      ),
-                      if (slot.kind != SlotKind.cover) FactRow(label: t.openTo, value: openToText(t, slot.openTo)),
-                      if (slot.description.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        Text(slot.description, style: const TextStyle(fontSize: 15, height: 1.6, color: AppColors.body)),
-                      ],
-                      if (slot.hasLocation) ...[
-                        const SizedBox(height: 18),
-                        SlotMiniMap(slot: slot),
-                      ],
-                      if (!isHost && booking?.status == BookingStatus.accepted && slot.kind != SlotKind.cover &&
-                          !booking!.isHeld && booking.totalEgp > 0) ...[
-                        const SizedBox(height: 20),
-                        _PayBox(slot: slot, booking: booking, onChanged: _reload),
-                      ],
-                      if (slot.hostPhone != null) ...[
-                        const SizedBox(height: 20),
-                        Row(children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => callNumber(slot.hostPhone!),
-                              icon: const Icon(Icons.call_outlined),
-                              label: Text(t.callHost),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => openWhatsApp(slot.hostPhone!),
-                              icon: const Icon(Icons.chat_outlined),
-                              label: Text(t.whatsapp),
-                            ),
-                          ),
-                        ]),
-                      ],
-                      if (going && !slot.hasEnded) ...[
-                        const SizedBox(height: 10),
-                        OutlinedButton.icon(
-                          onPressed: () => _addToCalendar(slot),
-                          icon: const Icon(Icons.event_available_outlined),
-                          label: Text(t.addToCalendar),
+                    ),
+                    const SizedBox(height: 14),
+                    // The details
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        FactRow(label: t.when, value: whenText(context, slot.startsAt, slot.endsAt)),
+                        FactRow(
+                          label: t.where,
+                          value: slot.address.isNotEmpty
+                              ? '${areaName(context, slot.area)}\n${slot.address}'
+                              : '${areaName(context, slot.area)}\n${t.addressAfterAccept}',
                         ),
-                      ],
+                        FactRow(
+                          label: slot.kind == SlotKind.cover ? t.pay : t.price,
+                          value: priceText(context, slot.priceEgp),
+                          note: _priceNote(context, slot, booking, snap.data!.feePercent),
+                          noteColor: slot.negotiable ? AppColors.nile : null,
+                        ),
+                        FactRow(
+                          label: t.places,
+                          value: slot.kind == SlotKind.cover && slot.needRole != null
+                              ? t.needRoleLine(roleName(t, slot.needRole!))
+                              : availabilityText(t, slot),
+                        ),
+                        if (slot.kind != SlotKind.cover) FactRow(label: t.openTo, value: openToText(t, slot.openTo)),
+                        if (slot.description.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          Text(slot.description, style: const TextStyle(fontSize: 15, height: 1.65, color: AppColors.body)),
+                        ],
+                      ]),
+                    ),
+                    if (slot.photoPaths.length > 1) ...[
+                      const SizedBox(height: 14),
+                      PhotoGallery(urls: [for (final p in slot.photoPaths) repo.photoUrl(p)], tint: ks.tint),
                     ],
-                  ),
+                    if (slot.hasLocation) ...[
+                      const SizedBox(height: 14),
+                      ClipRRect(borderRadius: BorderRadius.circular(24), child: SlotMiniMap(slot: slot)),
+                    ],
+                    if (going && !slot.hasEnded) ...[
+                      const SizedBox(height: 14),
+                      OutlinedButton.icon(
+                        onPressed: () => _addToCalendar(slot),
+                        icon: const Icon(Icons.event_available_outlined),
+                        label: Text(t.addToCalendar),
+                      ),
+                    ],
+                  ]),
                 ),
               ],
             ),
           ),
-          bottomNavigationBar: SafeArea(
-            minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: _actions(context, slot, booking, isHost, snap.data!.feePercent, snap.data!.rated),
+          // The one next action always sits at the bottom
+          bottomNavigationBar: Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 24, offset: Offset(0, -6))],
+            ),
+            child: SafeArea(
+              minimum: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+              child: _actions(context, slot, booking, isHost, snap.data!.feePercent, snap.data!.rated),
+            ),
           ),
         );
       },
+    );
+  }
+
+  /// Requested → accepted → paid → check-in → rate, with one line on what to do now.
+  Widget? _progress(BuildContext context, Slot slot, Booking? b, bool rated) {
+    if (b == null || slot.isCancelled) return null;
+    if (b.status != BookingStatus.pending && b.status != BookingStatus.accepted) return null;
+    final t = AppLocalizations.of(context);
+    final needsPay = slot.kind != SlotKind.cover && b.totalEgp > 0;
+    final paid = b.isHeld ? (b.money == 'held' || b.money == 'released') : b.paidAt != null;
+    final checkedIn = b.isHeld && b.money == 'released';
+    final steps = [
+      t.stepRequest,
+      t.stepAccepted,
+      if (needsPay) t.stepPay,
+      t.stepCheckIn,
+      t.stepRate,
+    ];
+    final payAt = needsPay ? 2 : -1;
+    final checkAt = needsPay ? 3 : 2;
+    final rateAt = checkAt + 1;
+    final int current;
+    final String next;
+    if (b.status == BookingStatus.pending) {
+      current = 1;
+      next = t.pendingHint;
+    } else if (needsPay && !paid) {
+      current = payAt;
+      next = t.nextPay;
+    } else if (!checkedIn && !slot.hasEnded) {
+      current = checkAt;
+      next = t.nextCheckIn;
+    } else if (!rated) {
+      current = rateAt;
+      next = t.nextRate;
+    } else {
+      current = steps.length;
+      next = t.rated;
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        StepTracker(steps: steps, current: current),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: AppColors.nileTint, borderRadius: BorderRadius.circular(16)),
+          child: Row(children: [
+            const Icon(Icons.flag_circle_rounded, color: AppColors.nile, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(next, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700, height: 1.4)),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 
@@ -410,13 +553,22 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       if (blockedReason != null)
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(blockedReason, style: const TextStyle(color: AppColors.body)),
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(blockedReason, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.body)),
         ),
-      FilledButton(
-        onPressed: blockedReason == null ? () => _book(slot, feePercent) : null,
-        child: Text(actionLabel(t, slot.kind)),
-      ),
+      Row(children: [
+        Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(priceText(context, slot.priceEgp), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(slot.kind == SlotKind.cover ? t.pay : t.price, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+        ]),
+        const SizedBox(width: 16),
+        Expanded(
+          child: FilledButton(
+            onPressed: blockedReason == null ? () => _book(slot, feePercent) : null,
+            child: Text(actionLabel(t, slot.kind)),
+          ),
+        ),
+      ]),
     ]);
   }
 }
@@ -862,4 +1014,40 @@ class _CheckinCard extends StatelessWidget {
       },
     );
   }
+}
+
+/// One of the three quick facts under the title.
+class _FactTile extends StatelessWidget {
+  const _FactTile({required this.icon, required this.label, required this.value, this.dark = false});
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        decoration: BoxDecoration(color: dark ? AppColors.ink : Colors.white, borderRadius: BorderRadius.circular(22)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(color: dark ? AppColors.mint : AppColors.studio, shape: BoxShape.circle),
+            child: Icon(icon, size: 16, color: AppColors.ink),
+          ),
+          const SizedBox(height: 10),
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: dark ? const Color(0xFFB9C4CD) : AppColors.muted, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(value,
+                maxLines: 1,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: dark ? Colors.white : AppColors.ink)),
+          ),
+        ]),
+      );
 }
