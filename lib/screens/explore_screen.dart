@@ -350,7 +350,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               // An outlined pill, like every search in the app
               border: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.field, width: 1.3), borderRadius: BorderRadius.all(Radius.circular(999))),
               enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.field, width: 1.3), borderRadius: BorderRadius.all(Radius.circular(999))),
-              focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.plum, width: 2), borderRadius: BorderRadius.all(Radius.circular(999))),
+              focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.brand, width: 2), borderRadius: BorderRadius.all(Radius.circular(999))),
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
@@ -458,7 +458,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               children: [
                 top,
                 const SizedBox(height: 18),
-                MarkedTitle(text: t.exploreHeadline, mark: t.exploreHeadlineMark, size: 30),
+                SmileTitle(text: t.exploreHeadline, mark: t.exploreHeadlineMark, size: 30),
                 const SizedBox(height: 18),
                 _filters(t),
                 const SizedBox(height: 18),

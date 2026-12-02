@@ -264,7 +264,7 @@ class _PostSlotScreenState extends State<PostSlotScreen> {
                 physics: const NeverScrollableScrollPhysics(),
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                childAspectRatio: 1.0,
+                childAspectRatio: 0.92,
                 children: [
                   for (final k in SlotKind.values) _KindOption(kind: k, selected: _kind == k, onTap: () => _setKind(k)),
                 ],
@@ -528,46 +528,63 @@ class _KindOption extends StatelessWidget {
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOut,
         decoration: BoxDecoration(
-          color: selected ? AppColors.plum : AppColors.blush,
-          borderRadius: BorderRadius.circular(26),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: selected ? AppColors.brand : AppColors.line, width: selected ? 2 : 1),
         ),
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(20),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  AnimatedScale(
-                    scale: selected ? 1.08 : 1,
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeOutBack,
-                    child: IconTile(icon: ks.icon, size: 48),
-                  ),
-                  const Spacer(),
-                  AnimatedOpacity(
-                    opacity: selected ? 1 : 0,
-                    duration: const Duration(milliseconds: 200),
-                    child: Container(
-                      width: 26,
-                      height: 26,
-                      decoration: const BoxDecoration(color: AppColors.lime, shape: BoxShape.circle),
-                      child: const Icon(Icons.check_rounded, size: 17, color: AppColors.ink),
+              padding: const EdgeInsets.all(8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(
+                  child: Stack(children: [
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(color: ks.tint, borderRadius: BorderRadius.circular(14)),
+                        alignment: AlignmentDirectional.bottomEnd,
+                        padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 8, 0),
+                        child: AnimatedScale(
+                          scale: selected ? 1.06 : 1,
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutBack,
+                          alignment: Alignment.bottomCenter,
+                          child: Image.asset(ks.art, fit: BoxFit.contain, excludeFromSemantics: true),
+                        ),
+                      ),
                     ),
-                  ),
-                ]),
-                const Spacer(),
-                Text(kindName(t, kind),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: selected ? Colors.white : AppColors.ink)),
-                const SizedBox(height: 2),
-                Text(kindLine(t, kind),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, height: 1.45, color: selected ? const Color(0xFFE6D9E2) : AppColors.body)),
+                    PositionedDirectional(
+                      top: 8,
+                      start: 8,
+                      child: AnimatedOpacity(
+                        opacity: selected ? 1 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: Container(
+                          width: 26,
+                          height: 26,
+                          decoration: const BoxDecoration(color: AppColors.brand, shape: BoxShape.circle),
+                          child: const Icon(Icons.check_rounded, size: 17, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 2),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(kindName(t, kind),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                    Text(kindLine(t, kind),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, height: 1.4, color: AppColors.muted)),
+                  ]),
+                ),
               ]),
             ),
           ),

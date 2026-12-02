@@ -151,7 +151,7 @@ class _NextSlotCard extends StatelessWidget {
             : _relativeDay(context, next.startsAt);
 
     return Material(
-      color: AppColors.plum,
+      color: AppColors.brand,
       borderRadius: BorderRadius.circular(28),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -167,7 +167,7 @@ class _NextSlotCard extends StatelessWidget {
               decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: 0.08), width: 28)),
             ),
           ),
-          PositionedDirectional(end: 18, top: 18, child: IconTile(icon: ks.icon, size: 44)),
+          PositionedDirectional(end: 18, top: 18, child: IconTile(icon: ks.icon, size: 44, color: ks.tint, iconColor: ks.ink)),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -175,7 +175,7 @@ class _NextSlotCard extends StatelessWidget {
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(color: AppColors.lime, borderRadius: BorderRadius.circular(999)),
+                decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(999)),
                 child: Text(badge, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600, fontSize: 13)),
               ),
               const SizedBox(height: 12),
@@ -196,7 +196,7 @@ class _NextSlotCard extends StatelessWidget {
                 ].where((s) => s.isNotEmpty).join('  ·  '),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Color(0xFFE6D9E2), height: 1.5),
+                style: const TextStyle(color: Color(0xFFCFDCE8), height: 1.5),
               ),
               const SizedBox(height: 16),
               Wrap(spacing: 8, runSpacing: 8, children: [
@@ -237,7 +237,7 @@ class _CardAction extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 18, color: AppColors.lime),
+                Icon(icon, size: 18, color: AppColors.accent),
                 const SizedBox(width: 8),
                 Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500, fontSize: 13.5)),
               ]),
@@ -277,8 +277,8 @@ class _Banner extends StatelessWidget {
               Container(
                 width: 32,
                 height: 32,
-                decoration: const BoxDecoration(color: AppColors.blush, shape: BoxShape.circle),
-                child: const Icon(Icons.arrow_forward_rounded, color: AppColors.plum, size: 18),
+                decoration: const BoxDecoration(color: AppColors.soft, shape: BoxShape.circle),
+                child: const Icon(Icons.arrow_forward_rounded, color: AppColors.brand, size: 18),
               ),
             ]),
           ),

@@ -116,8 +116,8 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
-/// The tab bar: white, across the bottom, with a thin line above. Every tab keeps its name;
-/// the open one sits on a soft blush square in plum, so it is always clear where you are.
+/// The tab bar: white, across the bottom. Every tab keeps its name; the open one turns navy
+/// with a short aqua line above it, so it is always clear where you are.
 class FloatingNav extends StatelessWidget {
   const FloatingNav({super.key, required this.items, required this.selected, required this.onSelect});
   final List<(IconData, IconData, String)> items;
@@ -130,55 +130,48 @@ class FloatingNav extends StatelessWidget {
       decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.line))),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
-          child: SizedBox(
-            height: 62,
-            child: Row(children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  child: Semantics(
-                    selected: i == selected,
-                    button: true,
-                    label: items[i].$3,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Material(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(16),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () => onSelect(i),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 240),
-                            curve: Curves.easeOutCubic,
-                            decoration: BoxDecoration(
-                              color: i == selected ? AppColors.blush : Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Icon(i == selected ? items[i].$2 : items[i].$1,
-                                  size: 23, color: i == selected ? AppColors.plum : AppColors.body),
-                              const SizedBox(height: 4),
-                              ExcludeSemantics(
-                                child: Text(items[i].$3,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: i == selected ? FontWeight.w600 : FontWeight.w400,
-                                      color: i == selected ? AppColors.plum : AppColors.body,
-                                    )),
-                              ),
-                            ]),
-                          ),
+        child: SizedBox(
+          height: 66,
+          child: Row(children: [
+            for (var i = 0; i < items.length; i++)
+              Expanded(
+                child: Semantics(
+                  selected: i == selected,
+                  button: true,
+                  label: items[i].$3,
+                  child: InkWell(
+                    onTap: () => onSelect(i),
+                    child: Column(children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        width: i == selected ? 28 : 0,
+                        height: 3,
+                        decoration: const BoxDecoration(
+                          color: AppColors.accent,
+                          borderRadius: BorderRadius.vertical(bottom: Radius.circular(3)),
                         ),
                       ),
-                    ),
+                      const Spacer(),
+                      Icon(i == selected ? items[i].$2 : items[i].$1,
+                          size: 24, color: i == selected ? AppColors.brand : AppColors.muted),
+                      const SizedBox(height: 4),
+                      ExcludeSemantics(
+                        child: Text(items[i].$3,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: i == selected ? FontWeight.w600 : FontWeight.w400,
+                              color: i == selected ? AppColors.brand : AppColors.muted,
+                            )),
+                      ),
+                      const Spacer(),
+                    ]),
                   ),
                 ),
-            ]),
-          ),
+              ),
+          ]),
         ),
       ),
     );

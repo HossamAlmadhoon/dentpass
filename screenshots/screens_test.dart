@@ -432,7 +432,7 @@ void main() {
     tolerant();
     await _show(t, '04_slot', SlotDetailScreen(slotId: 's1', profile: _me()), height: 1100);
     await _show(t, '04_slot_book_sheet', SlotDetailScreen(slotId: 's1', profile: _me()),
-        then: () => t.tap(find.byType(ArrowPill).last));
+        then: () => t.tap(find.byType(ActionButton).last));
     repo = FakeRepo(booking: {'id': 'b2', 'slot_id': 's1', 'status': 'pending', 'price_egp': 1500, 'fee_egp': 150});
     await _show(t, '04_slot_pending', SlotDetailScreen(slotId: 's1', profile: _me()));
     repo = FakeRepo(booking: {'id': 'b1', 'slot_id': 's1', 'status': 'accepted', 'price_egp': 1500, 'fee_egp': 150});
@@ -445,7 +445,7 @@ void main() {
     tolerant();
     await _show(t, '04b_slot_negotiable', SlotDetailScreen(slotId: 's2', profile: _me()));
     await _show(t, '04b_offer_sheet', SlotDetailScreen(slotId: 's2', profile: _me()), then: () async {
-      await t.tap(find.byType(ArrowPill).last);
+      await t.tap(find.byType(ActionButton).last);
       await t.pumpAndSettle();
       await t.tap(find.byType(Switch).last);
       await t.pumpAndSettle();

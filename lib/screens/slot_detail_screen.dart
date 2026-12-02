@@ -461,7 +461,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(color: AppColors.limeTint, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
           child: Row(children: [
             const Icon(Icons.flag_circle_rounded, color: AppColors.amber, size: 20),
             const SizedBox(width: 8),
@@ -554,7 +554,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
         ]),
         const SizedBox(width: 16),
         Expanded(
-          child: ArrowPill(
+          child: ActionButton(
             label: actionLabel(t, slot.kind),
             onTap: blockedReason == null ? () => _book(slot, feePercent) : null,
             filled: true,
@@ -982,7 +982,7 @@ class _CheckinCard extends StatelessWidget {
         final code = snap.data;
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(color: AppColors.limeTint, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
           child: code == null
               ? Row(children: [
                   const Icon(Icons.how_to_reg_outlined, color: AppColors.nile),
@@ -1019,19 +1019,19 @@ class _FactTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-        decoration: BoxDecoration(color: dark ? AppColors.plum : Colors.white, borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: dark ? AppColors.brand : Colors.white, borderRadius: BorderRadius.circular(22)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
             width: 30,
             height: 30,
-            decoration: BoxDecoration(color: dark ? AppColors.lime : AppColors.blush, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: dark ? AppColors.accent : AppColors.soft, shape: BoxShape.circle),
             child: Icon(icon, size: 16, color: AppColors.ink),
           ),
           const SizedBox(height: 10),
           Text(label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: dark ? const Color(0xFFD9D7FA) : AppColors.muted, fontWeight: FontWeight.w500)),
+              style: TextStyle(fontSize: 12, color: dark ? const Color(0xFFCFDCE8) : AppColors.muted, fontWeight: FontWeight.w500)),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,

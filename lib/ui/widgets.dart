@@ -134,13 +134,13 @@ class EmptyView extends StatelessWidget {
       child: Column(
         children: [
           if (icon != null) ...[
-            IconTile(icon: icon!, size: 84, color: AppColors.blush),
+            IconTile(icon: icon!, size: 84, color: AppColors.soft),
             const SizedBox(height: 18),
           ],
           Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.5, color: AppColors.body)),
           if (actionLabel != null) ...[
             const SizedBox(height: 18),
-            ArrowPill(label: actionLabel!, onTap: onAction, filled: true, small: true),
+            ActionButton(label: actionLabel!, onTap: onAction, filled: true),
           ],
         ],
       ),
@@ -230,61 +230,68 @@ String priceText(BuildContext context, int amount) {
   return amount == 0 ? t.free : t.priceEgp(money(context, amount));
 }
 
-/// A slot's picture: the host's first photo. Without one, a plum or sand panel with the kind's
-/// icon drawn large and faint, and the same icon on a small white tile in the corner.
+/// A slot's picture: the host's first photo, or the kind's scene from the clinic drawing on
+/// its own soft colour, over a faint dot grid like a chart.
 class SlotMedia extends StatelessWidget {
-  const SlotMedia({super.key, required this.slot, this.radius = 20, this.tile = true});
+  const SlotMedia({super.key, required this.slot, this.radius = 18, this.artScale = 0.86});
   final Slot slot;
   final double radius;
-
-  /// The small white icon tile in the corner.
-  final bool tile;
+  final double artScale;
 
   @override
   Widget build(BuildContext context) {
     final ks = kindStyle(slot.kind);
-    final plain = LayoutBuilder(builder: (context, c) {
-      final h = c.maxHeight;
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: AlignmentDirectional.topStart,
-            end: AlignmentDirectional.bottomEnd,
-            colors: ks.dark ? const [Color(0xFF6E4A67), AppColors.plumDeep] : const [Color(0xFFF3EAE2), Color(0xFFE3D5C9)],
-          ),
+    final plain = LayoutBuilder(
+      builder: (context, c) => CustomPaint(
+        painter: _DotGrid(color: ks.ink.withValues(alpha: 0.12)),
+        child: Container(
+          color: Colors.transparent,
+          alignment: AlignmentDirectional.bottomEnd,
+          padding: EdgeInsets.fromLTRB(c.maxHeight * 0.06, c.maxHeight * 0.06, c.maxHeight * 0.06, 0),
+          child: Image.asset(ks.art, height: c.maxHeight * artScale, fit: BoxFit.contain, gaplessPlayback: true),
         ),
-        child: Stack(clipBehavior: Clip.hardEdge, children: [
-          PositionedDirectional(
-            start: -h * 0.08,
-            bottom: -h * 0.22,
-            child: Icon(ks.icon,
-                size: h * 1.05, color: ks.dark ? Colors.white.withValues(alpha: 0.09) : const Color(0x1A6B4E3D)),
-          ),
-          if (tile && h > 60)
-            PositionedDirectional(
-              top: 12,
-              end: 12,
-              child: IconTile(icon: ks.icon, size: h > 120 ? 46 : 36),
-            ),
-        ]),
-      );
-    });
+      ),
+    );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: slot.photoPaths.isEmpty
-          ? plain
-          : Image.network(
-              repo.photoUrl(slot.photoPaths.first),
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) => plain,
-            ),
+      child: ColoredBox(
+        color: ks.tint,
+        child: slot.photoPaths.isEmpty
+            ? plain
+            : Image.network(
+                repo.photoUrl(slot.photoPaths.first),
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+                errorBuilder: (context, error, stack) => plain,
+              ),
+      ),
     );
   }
 }
 
-/// A white rounded square holding one icon, as on the pictures and the menus.
+class _DotGrid extends CustomPainter {
+  const _DotGrid({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = color;
+    const gap = 14.0;
+    for (var y = gap / 2; y < size.height; y += gap) {
+      for (var x = gap / 2; x < size.width; x += gap) {
+        canvas.drawCircle(Offset(x, y), 1.1, p);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DotGrid old) => old.color != color;
+}
+
+/// A round badge holding one icon.
 class IconTile extends StatelessWidget {
-  const IconTile({super.key, required this.icon, this.size = 46, this.color = Colors.white, this.iconColor = AppColors.plum});
+  const IconTile({super.key, required this.icon, this.size = 46, this.color = Colors.white, this.iconColor = AppColors.brand});
   final IconData icon;
   final double size;
   final Color color;
@@ -294,7 +301,7 @@ class IconTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(size * 0.3)),
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         child: Icon(icon, size: size * 0.48, color: iconColor),
       );
 }
@@ -307,10 +314,10 @@ class GlassTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: dark ? AppColors.plum : Colors.white.withValues(alpha: 0.94),
-          borderRadius: BorderRadius.circular(999),
+          color: dark ? AppColors.brand : Colors.white.withValues(alpha: 0.94),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: DefaultTextStyle.merge(
           style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: dark ? Colors.white : AppColors.ink),
@@ -319,19 +326,25 @@ class GlassTag extends StatelessWidget {
       );
 }
 
-/// A soft pill naming a category, like the kind of a slot.
+/// A small label naming a slot's kind, in that kind's colour, with its icon.
 class TagPill extends StatelessWidget {
-  const TagPill({super.key, required this.label, this.color = AppColors.blush, this.textColor = AppColors.plum});
-  final String label;
-  final Color color;
-  final Color textColor;
+  const TagPill({super.key, required this.kind});
+  final SlotKind kind;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(999)),
-        child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: textColor)),
-      );
+  Widget build(BuildContext context) {
+    final ks = kindStyle(kind);
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 3, 9, 3),
+      decoration: BoxDecoration(color: ks.tint, borderRadius: BorderRadius.circular(8)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(ks.icon, size: 14, color: ks.ink),
+        const SizedBox(width: 5),
+        Text(kindName(AppLocalizations.of(context), kind),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ks.ink)),
+      ]),
+    );
+  }
 }
 
 /// A slot as a card: the picture, a kind label, the date and time, the title, then the host,
@@ -374,23 +387,23 @@ class SlotCard extends StatelessWidget {
     final few = slot.kind != SlotKind.cover && !slot.isFull && slot.placesLeft <= 1;
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(28),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.line)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             AspectRatio(
               aspectRatio: 16 / 9,
               child: Stack(fit: StackFit.expand, children: [
-                Hero(tag: 'slot-media-${slot.id}', child: SlotMedia(slot: slot)),
+                Hero(tag: 'slot-media-${slot.id}', child: SlotMedia(slot: slot, radius: 14)),
                 PositionedDirectional(
                   bottom: 12,
                   start: 12,
                   child: GlassTag(
                     dark: few,
-                    child: Text(availabilityText(t, slot), style: TextStyle(color: few ? AppColors.lime : null)),
+                    child: Text(availabilityText(t, slot), style: TextStyle(color: few ? AppColors.accent : null)),
                   ),
                 ),
               ]),
@@ -399,7 +412,7 @@ class SlotCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  TagPill(label: kindName(t, slot.kind)),
+                  TagPill(kind: slot.kind),
                   _when(context),
                 ]),
                 const SizedBox(height: 10),
@@ -429,7 +442,7 @@ class SlotCard extends StatelessWidget {
                     ]),
                   ),
                   // The whole card opens the slot; this pill just makes it obvious
-                  ExcludeSemantics(child: ArrowPill(label: t.viewSlot, onTap: onTap, small: true)),
+                  ExcludeSemantics(child: ActionButton(label: t.viewSlot, onTap: onTap, small: true)),
                 ]),
               ]),
             ),
@@ -443,19 +456,19 @@ class SlotCard extends StatelessWidget {
     final t = AppLocalizations.of(context);
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: AppColors.line)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 84, height: 84, child: SlotMedia(slot: slot, radius: 16, tile: false)),
+            SizedBox(width: 84, height: 84, child: SlotMedia(slot: slot, radius: 14, artScale: 0.92)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  TagPill(label: kindName(t, slot.kind)),
+                  TagPill(kind: slot.kind),
                   const SizedBox(width: 8),
                   Flexible(child: _when(context, size: 12)),
                 ]),
@@ -485,10 +498,11 @@ class SlotCard extends StatelessWidget {
   }
 }
 
-/// A rounded button with a small circle holding an arrow: the way into the next step.
-/// [filled] is plum with white words; otherwise white with a plum outline.
-class ArrowPill extends StatelessWidget {
-  const ArrowPill({
+/// The way into the next step: a rounded button whose words end with an arrow.
+/// [filled] is navy with white words; otherwise white with a thin border.
+/// [small] is a plain link-like "Details →" for inside cards.
+class ActionButton extends StatelessWidget {
+  const ActionButton({
     super.key,
     required this.label,
     required this.onTap,
@@ -506,74 +520,76 @@ class ArrowPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = filled ? Colors.white : AppColors.plum;
-    final h = small ? 44.0 : 56.0;
-    final circle = small ? 28.0 : 36.0;
+    if (small) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.brand)),
+            const SizedBox(width: 6),
+            Icon(icon, size: 17, color: AppColors.brand),
+          ]),
+        ),
+      );
+    }
+    final enabled = onTap != null;
+    final fg = !enabled ? AppColors.muted : (filled ? Colors.white : AppColors.brand);
     return Material(
-      color: onTap == null ? AppColors.track : (filled ? AppColors.plum : Colors.white),
-      shape: StadiumBorder(side: filled ? BorderSide.none : const BorderSide(color: AppColors.plum, width: 1.3)),
+      color: !enabled ? AppColors.track : (filled ? AppColors.brand : Colors.white),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: filled ? BorderSide.none : const BorderSide(color: AppColors.field, width: 1.3),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        customBorder: const StadiumBorder(),
         onTap: onTap,
         child: SizedBox(
-          height: h,
-          child: Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(small ? 16 : 22, 0, small ? 8 : 10, 0),
-            child: Row(mainAxisSize: small ? MainAxisSize.min : MainAxisSize.max, children: [
-              if (!small) const Spacer(),
-              Text(label,
-                  style: TextStyle(fontSize: small ? 14 : 16, fontWeight: FontWeight.w600, color: onTap == null ? AppColors.muted : fg)),
-              SizedBox(width: small ? 10 : 14),
-              if (!small) const Spacer(),
-              Container(
-                width: circle,
-                height: circle,
-                decoration: BoxDecoration(
-                  color: filled ? Colors.white.withValues(alpha: 0.16) : AppColors.blush,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: small ? 16 : 19, color: onTap == null ? AppColors.muted : fg),
-              ),
-            ]),
-          ),
+          height: 54,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Flexible(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: fg)),
+            ),
+            const SizedBox(width: 10),
+            Icon(icon, size: 19, color: filled && enabled ? AppColors.accent : fg),
+          ]),
         ),
       ),
     );
   }
 }
 
-/// A small pill with a dot before its words: the label that opens a page or a section.
+/// A short label above a title: an aqua bar, then the words.
 class Eyebrow extends StatelessWidget {
   const Eyebrow({super.key, required this.label, this.onDark = false});
   final String label;
   final bool onDark;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 5, 14, 5),
-        decoration: BoxDecoration(
-          color: onDark ? Colors.white.withValues(alpha: 0.12) : AppColors.blush,
-          borderRadius: BorderRadius.circular(999),
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 3,
+          height: 16,
+          decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(2)),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: onDark ? AppColors.lime : AppColors.plum, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(label,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: onDark ? Colors.white : AppColors.plum)),
-          ),
-        ]),
-      );
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: onDark ? const Color(0xFFCFDCE8) : AppColors.body)),
+        ),
+      ]);
 }
 
-/// A headline with one word on the lime marker. [mark] must appear in [text]; if it does not,
-/// the headline shows plain.
-class MarkedTitle extends StatelessWidget {
-  const MarkedTitle({super.key, required this.text, required this.mark, this.size = 30, this.color = AppColors.ink});
+/// A headline with a curved aqua smile line under one word. [mark] must appear in [text];
+/// if it does not, the headline shows plain.
+class SmileTitle extends StatelessWidget {
+  const SmileTitle({super.key, required this.text, required this.mark, this.size = 30, this.color = AppColors.ink});
   final String text;
   final String mark;
   final double size;
@@ -581,20 +597,45 @@ class MarkedTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(fontSize: size, fontWeight: FontWeight.w600, height: 1.45, color: color);
+    final style = TextStyle(fontSize: size, fontWeight: FontWeight.w600, height: 1.5, color: color);
     final i = mark.isEmpty ? -1 : text.indexOf(mark);
     if (i < 0) return Text(text, style: style);
     return Text.rich(
       TextSpan(style: style, children: [
         TextSpan(text: text.substring(0, i)),
-        TextSpan(
-          text: mark,
-          style: TextStyle(color: AppColors.ink, background: Paint()..color = AppColors.lime),
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: CustomPaint(
+            foregroundPainter: _Smile(size: size),
+            child: Text(mark, style: style.copyWith(color: AppColors.brand)),
+          ),
         ),
         TextSpan(text: text.substring(i + mark.length)),
       ]),
     );
   }
+}
+
+/// The smile line: a soft curve under a word, thicker in the middle like a smile.
+class _Smile extends CustomPainter {
+  const _Smile({required this.size});
+  final double size;
+
+  @override
+  void paint(Canvas canvas, Size box) {
+    final y = box.height * 0.86;
+    final dip = size * 0.22;
+    final path = Path()
+      ..moveTo(box.width * 0.02, y)
+      ..quadraticBezierTo(box.width / 2, y + dip * 2, box.width * 0.98, y)
+      ..quadraticBezierTo(box.width / 2, y + dip * 1.35, box.width * 0.02, y)
+      ..close();
+    canvas.drawPath(path, Paint()..color = AppColors.accent);
+  }
+
+  @override
+  bool shouldRepaint(covariant _Smile old) => old.size != size;
 }
 
 /// Pick a photo from the gallery or camera. Shows whether one is already added.
@@ -770,8 +811,8 @@ class Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     return CircleAvatar(
       radius: radius,
-      backgroundColor: dark ? AppColors.plum : AppColors.blush,
-      foregroundColor: dark ? Colors.white : AppColors.plum,
+      backgroundColor: dark ? AppColors.brand : AppColors.soft,
+      foregroundColor: dark ? Colors.white : AppColors.brand,
       foregroundImage: photoUrl == null ? null : NetworkImage(photoUrl!),
       child: Text(initials(name), style: TextStyle(fontSize: radius * 0.7, fontWeight: FontWeight.w700)),
     );
@@ -989,7 +1030,7 @@ class RoundButton extends StatelessWidget {
         button: true,
         label: tooltip,
         child: Material(
-          color: dark ? AppColors.plum : Colors.white,
+          color: dark ? AppColors.brand : Colors.white,
           shape: const CircleBorder(),
           elevation: dark ? 0 : 0,
           child: InkWell(
@@ -1002,7 +1043,7 @@ class RoundButton extends StatelessWidget {
               child: Stack(alignment: Alignment.center, children: [
                 Badge(
                   isLabelVisible: badge > 0,
-                  backgroundColor: AppColors.lime,
+                  backgroundColor: AppColors.accent,
                   textColor: AppColors.ink,
                   label: Text('$badge'),
                   child: Icon(icon, size: 22, color: dark ? Colors.white : AppColors.ink),
@@ -1122,7 +1163,7 @@ class _SwipeToStartState extends State<SwipeToStart> with TickerProviderStateMix
           return Container(
             height: 66,
             decoration: BoxDecoration(
-              color: widget.light ? Colors.white.withValues(alpha: 0.12) : AppColors.plum,
+              color: widget.light ? Colors.white.withValues(alpha: 0.12) : AppColors.brand,
               borderRadius: BorderRadius.circular(999),
               border: widget.light ? Border.all(color: Colors.white.withValues(alpha: 0.2)) : null,
             ),
@@ -1149,7 +1190,7 @@ class _SwipeToStartState extends State<SwipeToStart> with TickerProviderStateMix
                     duration: const Duration(milliseconds: 120),
                     width: knob,
                     height: knob,
-                    decoration: const BoxDecoration(color: AppColors.lime, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
                     child: Icon(widget.icon, color: AppColors.ink),
                   ),
                 ),
@@ -1177,22 +1218,22 @@ class StepTracker extends StatelessWidget {
         Expanded(
           child: Column(children: [
             Row(children: [
-              Expanded(child: Container(height: 3, color: i == 0 ? Colors.transparent : (i <= current ? AppColors.plum : AppColors.track))),
+              Expanded(child: Container(height: 3, color: i == 0 ? Colors.transparent : (i <= current ? AppColors.brand : AppColors.track))),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 width: 26,
                 height: 26,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: i < current ? AppColors.plum : (i == current ? AppColors.lime : AppColors.track),
-                  border: i == current ? Border.all(color: AppColors.plum, width: 2) : null,
+                  color: i < current ? AppColors.brand : (i == current ? AppColors.accent : AppColors.track),
+                  border: i == current ? Border.all(color: AppColors.brand, width: 2) : null,
                 ),
                 child: i < current ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
               ),
               Expanded(
                   child: Container(
                       height: 3,
-                      color: i == steps.length - 1 ? Colors.transparent : (i < current ? AppColors.plum : AppColors.track))),
+                      color: i == steps.length - 1 ? Colors.transparent : (i < current ? AppColors.brand : AppColors.track))),
             ]),
             const SizedBox(height: 6),
             Text(steps[i],

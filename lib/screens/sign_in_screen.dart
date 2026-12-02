@@ -264,7 +264,7 @@ class _Logo extends StatelessWidget {
     return Text.rich(
       TextSpan(children: [
         TextSpan(text: t.appName),
-        const TextSpan(text: '.', style: TextStyle(color: AppColors.plum)),
+        const TextSpan(text: '.', style: TextStyle(color: AppColors.brand)),
       ]),
       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.ink),
     );
@@ -393,7 +393,7 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Eyebrow(label: t.welcomeLine),
                       const SizedBox(height: 14),
-                      MarkedTitle(text: t.welcomeTitle, mark: t.welcomeTitleMark, size: 28),
+                      SmileTitle(text: t.welcomeTitle, mark: t.welcomeTitleMark, size: 28),
                     ]),
                   ),
                 ),
@@ -406,9 +406,9 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    ArrowPill(label: t.welcomeStart, onTap: widget.onStart, filled: true),
+                    ActionButton(label: t.welcomeStart, onTap: widget.onStart, filled: true),
                     const SizedBox(height: 12),
-                    ArrowPill(label: t.signIn, onTap: widget.onSignIn),
+                    ActionButton(label: t.signIn, onTap: widget.onSignIn),
                   ]),
                 ),
               ),

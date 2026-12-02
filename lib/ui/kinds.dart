@@ -4,25 +4,25 @@ import 'package:dentpass/data/models.dart';
 import 'package:dentpass/l10n/app_localizations.dart';
 
 class KindStyle {
-  const KindStyle(this.tint, this.ink, this.icon, {required this.dark});
+  const KindStyle(this.tint, this.ink, this.icon, this.art);
 
-  /// Soft background for the kind's icon and its picture when [dark] is false.
+  /// The kind's own soft colour: behind its picture and its label.
   final Color tint;
 
-  /// Icons and text on [tint].
+  /// Text and icons on [tint].
   final Color ink;
   final IconData icon;
 
-  /// Whether a slot of this kind without photos shows a plum picture (true) or a sand one.
-  final bool dark;
+  /// The kind's picture from the clinic illustration (assets/art, source in design/art/clinic.js),
+  /// shown when a slot has no photos.
+  final String art;
 }
 
-/// Watching and covering get plum pictures, courses and chairs sand ones, so a list alternates.
 KindStyle kindStyle(SlotKind k) => switch (k) {
-      SlotKind.observe => const KindStyle(Color(0xFFF5EEF2), Color(0xFF5A3A54), Icons.visibility_outlined, dark: true),
-      SlotKind.course => const KindStyle(Color(0xFFF1E8E0), Color(0xFF6B4E3D), Icons.school_outlined, dark: false),
-      SlotKind.rent => const KindStyle(Color(0xFFF1E8E0), Color(0xFF6B4E3D), Icons.event_seat_outlined, dark: false),
-      SlotKind.cover => const KindStyle(Color(0xFFF5EEF2), Color(0xFF5A3A54), Icons.swap_horiz_rounded, dark: true),
+      SlotKind.observe => const KindStyle(Color(0xFFDDF5F2), Color(0xFF1C7C6F), Icons.visibility_outlined, 'assets/art/kind_observe.png'),
+      SlotKind.course => const KindStyle(Color(0xFFE3ECFA), Color(0xFF2F5DA8), Icons.school_outlined, 'assets/art/kind_course.png'),
+      SlotKind.rent => const KindStyle(Color(0xFFFBF1DC), Color(0xFF8A5A00), Icons.event_seat_outlined, 'assets/art/kind_rent.png'),
+      SlotKind.cover => const KindStyle(Color(0xFFFCE8E6), Color(0xFFB0453A), Icons.swap_horiz_rounded, 'assets/art/kind_cover.png'),
     };
 
 String kindName(AppLocalizations t, SlotKind k) => switch (k) {

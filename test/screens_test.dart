@@ -215,7 +215,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
       final t = lookupAppLocalizations(Locale(lang));
-      expect(find.text(t.welcomeTitle), findsOneWidget);
+      expect(find.byType(SmileTitle), findsOneWidget);
       expect(find.byType(TextFormField), findsNothing);
       await tester.tap(find.text(t.welcomeStart));
       await tester.pumpAndSettle();
