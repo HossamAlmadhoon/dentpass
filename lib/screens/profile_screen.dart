@@ -285,7 +285,8 @@ class LanguageSwitchButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         side: const BorderSide(color: AppColors.line),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        // From the theme, so the words keep the app's typeface
+        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 14, fontWeight: FontWeight.w500),
       ),
       onPressed: () => localeController.setLanguage(isAr ? 'en' : 'ar'),
       icon: const Icon(Icons.language_rounded, size: 18),
