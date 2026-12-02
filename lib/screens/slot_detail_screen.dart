@@ -173,7 +173,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                   child: Stack(fit: StackFit.expand, children: [
                     Hero(
                       tag: 'slot-media-${slot.id}',
-                      child: SlotMedia(slot: slot, radius: 0, artScale: 0.8),
+                      child: SlotMedia(slot: slot, radius: 0),
                     ),
                     // A soft fade so the round buttons read on any photo
                     const DecoratedBox(
@@ -208,19 +208,12 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                         ],
                       ]),
                     ),
+                    if (slot.photoPaths.length > 1)
                     PositionedDirectional(
                       start: 20,
                       bottom: 18,
                       child: Row(children: [
-                        GlassTag(
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(ks.icon, size: 15, color: AppColors.ink),
-                            const SizedBox(width: 6),
-                            Text(kindName(t, slot.kind)),
-                          ]),
-                        ),
-                        if (slot.photoPaths.length > 1) ...[
-                          const SizedBox(width: 8),
+                        ...[
                           GlassTag(
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
                               const Icon(Icons.photo_library_outlined, size: 15, color: AppColors.ink),
@@ -236,8 +229,10 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Align(alignment: AlignmentDirectional.centerStart, child: Eyebrow(label: kindName(t, slot.kind))),
+                    const SizedBox(height: 12),
                     Text(slot.title,
-                        style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w600, height: 1.4)),
+                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, height: 1.45)),
                     const SizedBox(height: 16),
                     // When, time and price at a glance
                     Row(children: [
@@ -466,7 +461,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(color: AppColors.lampTint, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: AppColors.limeTint, borderRadius: BorderRadius.circular(16)),
           child: Row(children: [
             const Icon(Icons.flag_circle_rounded, color: AppColors.amber, size: 20),
             const SizedBox(width: 8),
@@ -554,14 +549,15 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
         ),
       Row(children: [
         Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(priceText(context, slot.priceEgp), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(priceText(context, slot.priceEgp), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           Text(slot.kind == SlotKind.cover ? t.pay : t.price, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
         ]),
         const SizedBox(width: 16),
         Expanded(
-          child: FilledButton(
-            onPressed: blockedReason == null ? () => _book(slot, feePercent) : null,
-            child: Text(actionLabel(t, slot.kind)),
+          child: ArrowPill(
+            label: actionLabel(t, slot.kind),
+            onTap: blockedReason == null ? () => _book(slot, feePercent) : null,
+            filled: true,
           ),
         ),
       ]),
@@ -986,7 +982,7 @@ class _CheckinCard extends StatelessWidget {
         final code = snap.data;
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(color: AppColors.lampTint, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: AppColors.limeTint, borderRadius: BorderRadius.circular(16)),
           child: code == null
               ? Row(children: [
                   const Icon(Icons.how_to_reg_outlined, color: AppColors.nile),
@@ -1023,12 +1019,12 @@ class _FactTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-        decoration: BoxDecoration(color: dark ? AppColors.glove : Colors.white, borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: dark ? AppColors.plum : Colors.white, borderRadius: BorderRadius.circular(22)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
             width: 30,
             height: 30,
-            decoration: BoxDecoration(color: dark ? AppColors.lamp : AppColors.gloveTint, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: dark ? AppColors.lime : AppColors.blush, shape: BoxShape.circle),
             child: Icon(icon, size: 16, color: AppColors.ink),
           ),
           const SizedBox(height: 10),

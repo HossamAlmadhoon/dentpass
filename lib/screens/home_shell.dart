@@ -116,8 +116,8 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
-/// The tab bar: a white pill floating over the page. Every tab keeps its name, and the
-/// open one sits on a mint circle, so it is always clear where you are.
+/// The tab bar: white, across the bottom, with a thin line above. Every tab keeps its name;
+/// the open one sits on a soft blush square in plum, so it is always clear where you are.
 class FloatingNav extends StatelessWidget {
   const FloatingNav({super.key, required this.items, required this.selected, required this.onSelect});
   final List<(IconData, IconData, String)> items;
@@ -126,16 +126,14 @@ class FloatingNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.ground,
+    return DecoratedBox(
+      decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.line))),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: Container(
-            height: 70,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), boxShadow: softShadow),
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+          child: SizedBox(
+            height: 62,
             child: Row(children: [
               for (var i = 0; i < items.length; i++)
                 Expanded(
@@ -143,34 +141,39 @@ class FloatingNav extends StatelessWidget {
                     selected: i == selected,
                     button: true,
                     label: items[i].$3,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(999),
-                      onTap: () => onSelect(i),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 260),
-                          curve: Curves.easeOutCubic,
-                          width: i == selected ? 52 : 36,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: i == selected ? AppColors.glove : Colors.transparent,
-                            borderRadius: BorderRadius.circular(999),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => onSelect(i),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
+                            decoration: BoxDecoration(
+                              color: i == selected ? AppColors.blush : Colors.transparent,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              Icon(i == selected ? items[i].$2 : items[i].$1,
+                                  size: 23, color: i == selected ? AppColors.plum : AppColors.body),
+                              const SizedBox(height: 4),
+                              ExcludeSemantics(
+                                child: Text(items[i].$3,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: i == selected ? FontWeight.w600 : FontWeight.w400,
+                                      color: i == selected ? AppColors.plum : AppColors.body,
+                                    )),
+                              ),
+                            ]),
                           ),
-                          child: Icon(i == selected ? items[i].$2 : items[i].$1,
-                              size: 22, color: i == selected ? Colors.white : AppColors.body),
                         ),
-                        const SizedBox(height: 3),
-                        ExcludeSemantics(
-                          child: Text(items[i].$3,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: i == selected ? FontWeight.w800 : FontWeight.w600,
-                                color: i == selected ? AppColors.glove : AppColors.body,
-                              )),
-                        ),
-                      ]),
+                      ),
                     ),
                   ),
                 ),

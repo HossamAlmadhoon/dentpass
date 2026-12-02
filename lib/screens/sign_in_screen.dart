@@ -264,7 +264,7 @@ class _Logo extends StatelessWidget {
     return Text.rich(
       TextSpan(children: [
         TextSpan(text: t.appName),
-        const TextSpan(text: '.', style: TextStyle(color: AppColors.glove)),
+        const TextSpan(text: '.', style: TextStyle(color: AppColors.plum)),
       ]),
       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.ink),
     );
@@ -390,11 +390,10 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                   position: Tween(begin: const Offset(0, 0.08), end: Offset.zero).animate(words),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text(t.welcomeTitle,
-                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, height: 1.45)),
-                      const SizedBox(height: 10),
-                      Text(t.welcomeLine, style: const TextStyle(color: AppColors.body, fontSize: 15.5, height: 1.6)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Eyebrow(label: t.welcomeLine),
+                      const SizedBox(height: 14),
+                      MarkedTitle(text: t.welcomeTitle, mark: t.welcomeTitleMark, size: 28),
                     ]),
                   ),
                 ),
@@ -407,9 +406,9 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    FilledButton(onPressed: widget.onStart, child: Text(t.welcomeStart)),
-                    const SizedBox(height: 10),
-                    OutlinedButton(onPressed: widget.onSignIn, child: Text(t.signIn)),
+                    ArrowPill(label: t.welcomeStart, onTap: widget.onStart, filled: true),
+                    const SizedBox(height: 12),
+                    ArrowPill(label: t.signIn, onTap: widget.onSignIn),
                   ]),
                 ),
               ),

@@ -119,13 +119,13 @@ class ErrorView extends StatelessWidget {
 }
 
 class EmptyView extends StatelessWidget {
-  const EmptyView({super.key, required this.text, this.actionLabel, this.onAction, this.art = 'assets/art/kind_rent.png'});
+  const EmptyView({super.key, required this.text, this.actionLabel, this.onAction, this.icon = Icons.event_available_outlined});
   final String text;
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  /// Artwork above the text; null for none.
-  final String? art;
+  /// Shown on a blush tile above the text; null for none.
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -133,20 +133,14 @@ class EmptyView extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
       child: Column(
         children: [
-          if (art != null) ...[
-            Container(
-              width: 150,
-              height: 150,
-              decoration: const BoxDecoration(color: AppColors.gloveTint, shape: BoxShape.circle),
-              padding: const EdgeInsets.all(16),
-              child: Image.asset(art!, excludeFromSemantics: true),
-            ),
+          if (icon != null) ...[
+            IconTile(icon: icon!, size: 84, color: AppColors.blush),
             const SizedBox(height: 18),
           ],
           Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.5, color: AppColors.body)),
           if (actionLabel != null) ...[
             const SizedBox(height: 18),
-            FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+            ArrowPill(label: actionLabel!, onTap: onAction, filled: true, small: true),
           ],
         ],
       ),
@@ -236,38 +230,76 @@ String priceText(BuildContext context, int amount) {
   return amount == 0 ? t.free : t.priceEgp(money(context, amount));
 }
 
-/// A slot's picture: the host's first photo, or the kind's scene from the clinic on its soft colour.
+/// A slot's picture: the host's first photo. Without one, a plum or sand panel with the kind's
+/// icon drawn large and faint, and the same icon on a small white tile in the corner.
 class SlotMedia extends StatelessWidget {
-  const SlotMedia({super.key, required this.slot, this.radius = 22, this.artScale = 0.78});
+  const SlotMedia({super.key, required this.slot, this.radius = 20, this.tile = true});
   final Slot slot;
   final double radius;
-  final double artScale;
+
+  /// The small white icon tile in the corner.
+  final bool tile;
 
   @override
   Widget build(BuildContext context) {
     final ks = kindStyle(slot.kind);
-    final art = LayoutBuilder(
-      builder: (context, c) => Container(
-        color: ks.tint,
-        alignment: AlignmentDirectional.bottomEnd,
-        padding: EdgeInsets.all(c.maxHeight * 0.06),
-        child: Image.asset(ks.art, height: c.maxHeight * artScale, fit: BoxFit.contain, gaplessPlayback: true),
-      ),
-    );
+    final plain = LayoutBuilder(builder: (context, c) {
+      final h = c.maxHeight;
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: ks.dark ? const [Color(0xFF6E4A67), AppColors.plumDeep] : const [Color(0xFFF3EAE2), Color(0xFFE3D5C9)],
+          ),
+        ),
+        child: Stack(clipBehavior: Clip.hardEdge, children: [
+          PositionedDirectional(
+            start: -h * 0.08,
+            bottom: -h * 0.22,
+            child: Icon(ks.icon,
+                size: h * 1.05, color: ks.dark ? Colors.white.withValues(alpha: 0.09) : const Color(0x1A6B4E3D)),
+          ),
+          if (tile && h > 60)
+            PositionedDirectional(
+              top: 12,
+              end: 12,
+              child: IconTile(icon: ks.icon, size: h > 120 ? 46 : 36),
+            ),
+        ]),
+      );
+    });
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: slot.photoPaths.isEmpty
-          ? art
+          ? plain
           : Image.network(
               repo.photoUrl(slot.photoPaths.first),
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) => art,
+              errorBuilder: (context, error, stack) => plain,
             ),
     );
   }
 }
 
-/// A small frosted label over a picture.
+/// A white rounded square holding one icon, as on the pictures and the menus.
+class IconTile extends StatelessWidget {
+  const IconTile({super.key, required this.icon, this.size = 46, this.color = Colors.white, this.iconColor = AppColors.plum});
+  final IconData icon;
+  final double size;
+  final Color color;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(size * 0.3)),
+        child: Icon(icon, size: size * 0.48, color: iconColor),
+      );
+}
+
+/// A small label over a picture.
 class GlassTag extends StatelessWidget {
   const GlassTag({super.key, required this.child, this.dark = false});
   final Widget child;
@@ -275,19 +307,35 @@ class GlassTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
         decoration: BoxDecoration(
-          color: dark ? AppColors.glove : Colors.white.withValues(alpha: 0.92),
+          color: dark ? AppColors.plum : Colors.white.withValues(alpha: 0.94),
           borderRadius: BorderRadius.circular(999),
         ),
         child: DefaultTextStyle.merge(
-          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: dark ? Colors.white : AppColors.ink),
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: dark ? Colors.white : AppColors.ink),
           child: child,
         ),
       );
 }
 
-/// A slot as a card. The large card leads with the picture; [compact] is a row for lists.
+/// A soft pill naming a category, like the kind of a slot.
+class TagPill extends StatelessWidget {
+  const TagPill({super.key, required this.label, this.color = AppColors.blush, this.textColor = AppColors.plum});
+  final String label;
+  final Color color;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(999)),
+        child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: textColor)),
+      );
+}
+
+/// A slot as a card: the picture, a kind label, the date and time, the title, then the host,
+/// the price and a way in. [compact] is a row for lists.
 class SlotCard extends StatelessWidget {
   const SlotCard({super.key, required this.slot, required this.onTap, this.trailing, this.distanceKm, this.compact = false});
   final Slot slot;
@@ -308,87 +356,84 @@ class SlotCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => compact ? _row(context) : _card(context);
 
-  Widget _price(BuildContext context, {double size = 18}) {
-    final t = AppLocalizations.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-      Text(priceText(context, slot.priceEgp), style: TextStyle(fontSize: size, fontWeight: FontWeight.w800)),
-      if (slot.negotiable)
-        Text(t.negotiable, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.nile)),
+  Widget _when(BuildContext context, {double size = 13}) {
+    final style = TextStyle(fontSize: size, color: AppColors.muted);
+    return Wrap(spacing: 12, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Text('${dayLabel(context, slot.startsAt)} ${dayOfMonth(context, slot.startsAt)} ${monthShort(context, slot.startsAt)}',
+          style: style),
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.schedule_rounded, size: size + 2, color: AppColors.muted),
+        const SizedBox(width: 4),
+        Text(time(context, slot.startsAt), style: style),
+      ]),
     ]);
   }
 
   Widget _card(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final ks = kindStyle(slot.kind);
     final few = slot.kind != SlotKind.cover && !slot.isFull && slot.placesLeft <= 1;
-    return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30), boxShadow: softShadow),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(30),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              AspectRatio(
-                aspectRatio: 16 / 10,
-                child: Stack(fit: StackFit.expand, children: [
-                  Hero(tag: 'slot-media-${slot.id}', child: SlotMedia(slot: slot)),
-                  PositionedDirectional(
-                    top: 12,
-                    start: 12,
-                    child: GlassTag(child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(ks.icon, size: 15, color: AppColors.ink),
-                      const SizedBox(width: 6),
-                      Text(kindName(t, slot.kind)),
-                    ])),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(28),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Stack(fit: StackFit.expand, children: [
+                Hero(tag: 'slot-media-${slot.id}', child: SlotMedia(slot: slot)),
+                PositionedDirectional(
+                  bottom: 12,
+                  start: 12,
+                  child: GlassTag(
+                    dark: few,
+                    child: Text(availabilityText(t, slot), style: TextStyle(color: few ? AppColors.lime : null)),
                   ),
-                  PositionedDirectional(
-                    top: 12,
-                    end: 12,
-                    child: GlassTag(child: Text('${dayLabel(context, slot.startsAt)} ${dayOfMonth(context, slot.startsAt)}')),
-                  ),
-                  PositionedDirectional(
-                    bottom: 12,
-                    start: 12,
-                    child: GlassTag(dark: true, child: Text('${time(context, slot.startsAt)}  ${availabilityText(t, slot)}',
-                        style: TextStyle(color: few ? AppColors.lamp : Colors.white))),
-                  ),
+                ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  TagPill(label: kindName(t, slot.kind)),
+                  _when(context),
                 ]),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 14, 8, 6),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const SizedBox(height: 10),
+                Text(slot.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, height: 1.45)),
+                const SizedBox(height: 4),
+                Row(children: [
+                  Flexible(
+                    child: Text(_meta(context),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: AppColors.body)),
+                  ),
+                  if (slot.hostName.isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    RatingLine(rating: slot.hostRating, count: slot.hostReviews, compact: true),
+                  ],
+                ]),
+                if (trailing != null) ...[const SizedBox(height: 10), trailing!],
+                const SizedBox(height: 14),
+                Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(slot.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.35)),
-                      const SizedBox(height: 4),
-                      Row(children: [
-                        Flexible(
-                          child: Text(_meta(context),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13, color: AppColors.muted)),
-                        ),
-                        if (slot.hostName.isNotEmpty) ...[
-                          const SizedBox(width: 6),
-                          RatingLine(rating: slot.hostRating, count: slot.hostReviews, compact: true),
-                        ],
-                      ]),
-                      if (trailing != null) ...[const SizedBox(height: 10), trailing!],
+                      Text(priceText(context, slot.priceEgp), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      if (slot.negotiable)
+                        Text(t.negotiable, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.nile)),
                     ]),
                   ),
-                  const SizedBox(width: 12),
-                  _price(context),
+                  // The whole card opens the slot; this pill just makes it obvious
+                  ExcludeSemantics(child: ArrowPill(label: t.viewSlot, onTap: onTap, small: true)),
                 ]),
-              ),
-            ]),
-          ),
+              ]),
+            ),
+          ]),
         ),
       ),
     );
@@ -396,50 +441,158 @@ class SlotCard extends StatelessWidget {
 
   Widget _row(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: lightShadow),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(24),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(
-                width: 88,
-                height: 88,
-                child: SlotMedia(slot: slot, radius: 18, artScale: 0.86),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${kindName(t, slot.kind)}  ${dayLabel(context, slot.startsAt)} ${dayOfMonth(context, slot.startsAt)} ${monthShort(context, slot.startsAt)}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted)),
-                  const SizedBox(height: 2),
-                  Text(slot.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, height: 1.35)),
-                  const SizedBox(height: 2),
-                  Text(_meta(context),
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
-                  const SizedBox(height: 8),
-                  Row(children: [
-                    Expanded(
-                      child: trailing ??
-                          Text('${time(context, slot.startsAt)}  ${availabilityText(t, slot)}',
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.body)),
-                    ),
-                    _price(context, size: 14.5),
-                  ]),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: 84, height: 84, child: SlotMedia(slot: slot, radius: 16, tile: false)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  TagPill(label: kindName(t, slot.kind)),
+                  const SizedBox(width: 8),
+                  Flexible(child: _when(context, size: 12)),
                 ]),
+                const SizedBox(height: 6),
+                Text(slot.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, height: 1.4)),
+                const SizedBox(height: 2),
+                Text(_meta(context),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                const SizedBox(height: 6),
+                Row(children: [
+                  Expanded(
+                    child: trailing ??
+                        Text(availabilityText(t, slot),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: AppColors.body)),
+                  ),
+                  Text(priceText(context, slot.priceEgp), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                ]),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A rounded button with a small circle holding an arrow: the way into the next step.
+/// [filled] is plum with white words; otherwise white with a plum outline.
+class ArrowPill extends StatelessWidget {
+  const ArrowPill({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.filled = false,
+    this.small = false,
+    this.icon = Icons.arrow_forward_rounded,
+  });
+  final String label;
+  final VoidCallback? onTap;
+  final bool filled;
+  final bool small;
+
+  /// Turns to face the reading direction by itself.
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = filled ? Colors.white : AppColors.plum;
+    final h = small ? 44.0 : 56.0;
+    final circle = small ? 28.0 : 36.0;
+    return Material(
+      color: onTap == null ? AppColors.track : (filled ? AppColors.plum : Colors.white),
+      shape: StadiumBorder(side: filled ? BorderSide.none : const BorderSide(color: AppColors.plum, width: 1.3)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          height: h,
+          child: Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(small ? 16 : 22, 0, small ? 8 : 10, 0),
+            child: Row(mainAxisSize: small ? MainAxisSize.min : MainAxisSize.max, children: [
+              if (!small) const Spacer(),
+              Text(label,
+                  style: TextStyle(fontSize: small ? 14 : 16, fontWeight: FontWeight.w600, color: onTap == null ? AppColors.muted : fg)),
+              SizedBox(width: small ? 10 : 14),
+              if (!small) const Spacer(),
+              Container(
+                width: circle,
+                height: circle,
+                decoration: BoxDecoration(
+                  color: filled ? Colors.white.withValues(alpha: 0.16) : AppColors.blush,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: small ? 16 : 19, color: onTap == null ? AppColors.muted : fg),
               ),
             ]),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A small pill with a dot before its words: the label that opens a page or a section.
+class Eyebrow extends StatelessWidget {
+  const Eyebrow({super.key, required this.label, this.onDark = false});
+  final String label;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 5, 14, 5),
+        decoration: BoxDecoration(
+          color: onDark ? Colors.white.withValues(alpha: 0.12) : AppColors.blush,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: onDark ? AppColors.lime : AppColors.plum, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(label,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: onDark ? Colors.white : AppColors.plum)),
+          ),
+        ]),
+      );
+}
+
+/// A headline with one word on the lime marker. [mark] must appear in [text]; if it does not,
+/// the headline shows plain.
+class MarkedTitle extends StatelessWidget {
+  const MarkedTitle({super.key, required this.text, required this.mark, this.size = 30, this.color = AppColors.ink});
+  final String text;
+  final String mark;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(fontSize: size, fontWeight: FontWeight.w600, height: 1.45, color: color);
+    final i = mark.isEmpty ? -1 : text.indexOf(mark);
+    if (i < 0) return Text(text, style: style);
+    return Text.rich(
+      TextSpan(style: style, children: [
+        TextSpan(text: text.substring(0, i)),
+        TextSpan(
+          text: mark,
+          style: TextStyle(color: AppColors.ink, background: Paint()..color = AppColors.lime),
+        ),
+        TextSpan(text: text.substring(i + mark.length)),
+      ]),
     );
   }
 }
@@ -617,8 +770,8 @@ class Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     return CircleAvatar(
       radius: radius,
-      backgroundColor: dark ? AppColors.glove : AppColors.gloveTint,
-      foregroundColor: dark ? Colors.white : AppColors.glove,
+      backgroundColor: dark ? AppColors.plum : AppColors.blush,
+      foregroundColor: dark ? Colors.white : AppColors.plum,
       foregroundImage: photoUrl == null ? null : NetworkImage(photoUrl!),
       child: Text(initials(name), style: TextStyle(fontSize: radius * 0.7, fontWeight: FontWeight.w700)),
     );
@@ -836,7 +989,7 @@ class RoundButton extends StatelessWidget {
         button: true,
         label: tooltip,
         child: Material(
-          color: dark ? AppColors.glove : Colors.white,
+          color: dark ? AppColors.plum : Colors.white,
           shape: const CircleBorder(),
           elevation: dark ? 0 : 0,
           child: InkWell(
@@ -849,7 +1002,7 @@ class RoundButton extends StatelessWidget {
               child: Stack(alignment: Alignment.center, children: [
                 Badge(
                   isLabelVisible: badge > 0,
-                  backgroundColor: AppColors.lamp,
+                  backgroundColor: AppColors.lime,
                   textColor: AppColors.ink,
                   label: Text('$badge'),
                   child: Icon(icon, size: 22, color: dark ? Colors.white : AppColors.ink),
@@ -969,7 +1122,7 @@ class _SwipeToStartState extends State<SwipeToStart> with TickerProviderStateMix
           return Container(
             height: 66,
             decoration: BoxDecoration(
-              color: widget.light ? Colors.white.withValues(alpha: 0.12) : AppColors.glove,
+              color: widget.light ? Colors.white.withValues(alpha: 0.12) : AppColors.plum,
               borderRadius: BorderRadius.circular(999),
               border: widget.light ? Border.all(color: Colors.white.withValues(alpha: 0.2)) : null,
             ),
@@ -996,7 +1149,7 @@ class _SwipeToStartState extends State<SwipeToStart> with TickerProviderStateMix
                     duration: const Duration(milliseconds: 120),
                     width: knob,
                     height: knob,
-                    decoration: const BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(color: AppColors.lime, shape: BoxShape.circle),
                     child: Icon(widget.icon, color: AppColors.ink),
                   ),
                 ),
@@ -1024,22 +1177,22 @@ class StepTracker extends StatelessWidget {
         Expanded(
           child: Column(children: [
             Row(children: [
-              Expanded(child: Container(height: 3, color: i == 0 ? Colors.transparent : (i <= current ? AppColors.glove : AppColors.track))),
+              Expanded(child: Container(height: 3, color: i == 0 ? Colors.transparent : (i <= current ? AppColors.plum : AppColors.track))),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 width: 26,
                 height: 26,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: i < current ? AppColors.glove : (i == current ? AppColors.lamp : AppColors.track),
-                  border: i == current ? Border.all(color: AppColors.glove, width: 2) : null,
+                  color: i < current ? AppColors.plum : (i == current ? AppColors.lime : AppColors.track),
+                  border: i == current ? Border.all(color: AppColors.plum, width: 2) : null,
                 ),
                 child: i < current ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
               ),
               Expanded(
                   child: Container(
                       height: 3,
-                      color: i == steps.length - 1 ? Colors.transparent : (i < current ? AppColors.glove : AppColors.track))),
+                      color: i == steps.length - 1 ? Colors.transparent : (i < current ? AppColors.plum : AppColors.track))),
             ]),
             const SizedBox(height: 6),
             Text(steps[i],

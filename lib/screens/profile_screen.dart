@@ -275,12 +275,41 @@ class _Row extends StatelessWidget {
 class LanguageSwitchButton extends StatelessWidget {
   const LanguageSwitchButton({super.key});
 
+  /// "AR | EN" in a soft pill; the language in use sits on a plum circle.
   @override
   Widget build(BuildContext context) {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    return TextButton(
-      onPressed: () => localeController.setLanguage(isAr ? 'en' : 'ar'),
-      child: Text(isAr ? 'English' : 'العربية'),
+    Widget side(String code, String label, bool on) => Semantics(
+          button: true,
+          selected: on,
+          label: code == 'ar' ? 'العربية' : 'English',
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: on ? null : () => localeController.setLanguage(code),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 42,
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: on ? AppColors.plum : Colors.transparent, shape: BoxShape.circle),
+              child: ExcludeSemantics(
+                child: Text(label,
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: on ? Colors.white : AppColors.body)),
+              ),
+            ),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: AppColors.blush, borderRadius: BorderRadius.circular(999)),
+      // Always AR then EN, whatever the reading direction
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          side('ar', 'AR', isAr),
+          side('en', 'EN', !isAr),
+        ]),
+      ),
     );
   }
 }

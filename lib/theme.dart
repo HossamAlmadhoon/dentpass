@@ -1,44 +1,42 @@
 import 'package:flutter/material.dart';
 
-/// DentPass "Porcelain": light porcelain rooms, glove indigo for what you can press,
-/// scrub teal for good news and lamp yellow for light. Each kind of slot has its own soft colour.
+/// DentPass "Paper": warm paper pages, white cards, soft blush panels, one deep plum for
+/// everything you can press, and a lime marker that highlights the one word that matters.
 class AppColors {
-  static const ground = Color(0xFFF6F7FB); // page background: porcelain
-  static const studio = Color(0xFFEEF0F8); // quiet fills, behind artwork
-  static const ink = Color(0xFF1B1D2A); // text
-  static const body = Color(0xFF454A5E);
-  static const muted = Color(0xFF6A7086);
-  static const line = Color(0xFFE5E7F0);
-  static const field = Color(0xFFD4D7E4);
-  static const track = Color(0xFFE7E9F2);
+  static const ground = Color(0xFFFCF9F6); // page background: warm paper
+  static const studio = Color(0xFFF4EDF0); // quiet panels
+  static const ink = Color(0xFF241B22); // text
+  static const body = Color(0xFF4F4650);
+  static const muted = Color(0xFF7A6F78);
+  static const line = Color(0xFFECE4E8);
+  static const field = Color(0xFFDCD2D8);
+  static const track = Color(0xFFEEE7EA);
 
-  /// Glove indigo: buttons, the open tab, selected things.
-  static const glove = Color(0xFF4B45C6);
-  static const gloveTint = Color(0xFFECEBFD);
+  /// Deep plum: buttons, the open tab, selected things, dark cards.
+  static const plum = Color(0xFF5A3A54);
+  static const plumDeep = Color(0xFF452B40);
 
-  /// Lamp yellow: highlights and the light of the clinic. Always with ink text on it.
-  static const lamp = Color(0xFFFFCB57);
-  static const lampTint = Color(0xFFFFF4D6);
+  /// Soft blush: panels, the open tab's background, chips.
+  static const blush = Color(0xFFF5EEF2);
 
-  /// Kept name for "good news" colour (accepted, paid, checked in): scrub teal.
-  static const nile = Color(0xFF0E8A82);
-  static const nileTint = Color(0xFFDDF4F1);
+  /// The lime marker: behind one word of a headline, and small highlights on plum. Ink text on it.
+  static const lime = Color(0xFFD6EE7B);
+  static const limeTint = Color(0xFFF2F8D8);
 
-  /// Earlier name for the accent; now the lamp yellow.
-  static const mint = lamp;
+  /// Good news (accepted, paid, checked in).
+  static const nile = Color(0xFF2F7D5B);
+  static const nileTint = Color(0xFFE3F2EA);
   static const blue = Color(0xFF3B4FA8);
   static const blueTint = Color(0xFFE5E9FA);
   static const amber = Color(0xFF8A5A00);
   static const amberTint = Color(0xFFFFF0CC);
-  static const coral = Color(0xFFD84C6A);
-  static const coralTint = Color(0xFFFCE4EA);
   static const danger = Color(0xFFB3261E);
   static const dangerTint = Color(0xFFFBE3E1);
 }
 
 /// Soft shadow used under floating cards and buttons.
-const softShadow = [BoxShadow(color: Color(0x1A3A3F8F), blurRadius: 30, offset: Offset(0, 12))];
-const lightShadow = [BoxShadow(color: Color(0x123A3F8F), blurRadius: 18, offset: Offset(0, 6))];
+const softShadow = [BoxShadow(color: Color(0x14452B40), blurRadius: 28, offset: Offset(0, 10))];
+const lightShadow = [BoxShadow(color: Color(0x0F452B40), blurRadius: 16, offset: Offset(0, 4))];
 
 /// Pages fade and drift a little in the reading direction, rather than sliding in whole.
 class SoftPageTransitions extends PageTransitionsBuilder {
@@ -68,10 +66,10 @@ ThemeData buildTheme({String? fontFamily}) {
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.glove,
-      primary: AppColors.glove,
+      seedColor: AppColors.plum,
+      primary: AppColors.plum,
       onPrimary: Colors.white,
-      secondary: AppColors.lamp,
+      secondary: AppColors.lime,
       onSecondary: AppColors.ink,
       surface: AppColors.ground,
       error: AppColors.danger,
@@ -115,15 +113,15 @@ ThemeData buildTheme({String? fontFamily}) {
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      border: border(AppColors.line, 1.5),
-      enabledBorder: border(AppColors.line, 1.5),
-      focusedBorder: border(AppColors.glove, 2),
+      border: border(AppColors.field, 1.3),
+      enabledBorder: border(AppColors.field, 1.3),
+      focusedBorder: border(AppColors.plum, 2),
       errorBorder: border(AppColors.danger, 1.5),
       focusedErrorBorder: border(AppColors.danger, 2),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.glove,
+        backgroundColor: AppColors.plum,
         foregroundColor: Colors.white,
         disabledBackgroundColor: AppColors.track,
         minimumSize: const Size.fromHeight(56),
@@ -137,30 +135,36 @@ ThemeData buildTheme({String? fontFamily}) {
         minimumSize: const Size.fromHeight(56),
         foregroundColor: AppColors.ink,
         backgroundColor: Colors.white,
-        side: const BorderSide(color: AppColors.field, width: 1.5),
+        side: const BorderSide(color: AppColors.plum, width: 1.3),
         shape: pill,
         textStyle: text.labelLarge!.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.glove,
+        foregroundColor: AppColors.plum,
         textStyle: text.labelLarge!.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: Colors.white,
-      selectedColor: AppColors.gloveTint,
-      side: const BorderSide(color: AppColors.line),
+      selectedColor: AppColors.plum,
+      checkmarkColor: Colors.white,
+      side: const BorderSide(color: AppColors.field),
       shape: pill,
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      labelStyle: text.labelLarge!.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.ink),
+      // White text on the plum when selected (chips resolve a state colour in their label)
+      labelStyle: text.labelLarge!.copyWith(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.ink),
+      ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         backgroundColor: Colors.white,
-        selectedBackgroundColor: AppColors.glove,
+        selectedBackgroundColor: AppColors.plum,
         selectedForegroundColor: Colors.white,
         foregroundColor: AppColors.ink,
         side: const BorderSide(color: AppColors.line),
@@ -169,11 +173,11 @@ ThemeData buildTheme({String? fontFamily}) {
       ),
     ),
     switchTheme: SwitchThemeData(
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.glove : AppColors.track),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.plum : AppColors.track),
       thumbColor: const WidgetStatePropertyAll(Colors.white),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.glove, linearTrackColor: AppColors.track),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.plum, linearTrackColor: AppColors.track),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
@@ -183,7 +187,8 @@ ThemeData buildTheme({String? fontFamily}) {
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
     ),
-    navigationBarTheme: const NavigationBarThemeData(backgroundColor: Colors.white, indicatorColor: AppColors.gloveTint),
+    navigationBarTheme: const NavigationBarThemeData(backgroundColor: Colors.white, indicatorColor: AppColors.blush),
+    cardTheme: CardThemeData(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
     dividerTheme: const DividerThemeData(color: AppColors.line, thickness: 1, space: 1),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

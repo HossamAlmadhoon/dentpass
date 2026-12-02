@@ -549,7 +549,7 @@
     }
   },
   "nReport": "A new report is waiting for review",
-  "viewSlot": "View your slot",
+  "viewSlot": "View",
   "phoneCalendar": "Phone calendar",
   "googleCalendar": "Google Calendar",
   "statusNotVerified": "Not verified",
@@ -1475,7 +1475,7 @@
   "orWithEmail": "or with email",
   "showPassword": "Show password",
   "hidePassword": "Hide password",
-  "welcomeTitle": "Your next chair, course or case, in one place.",
+  "welcomeTitle": "Your next chair, course or case, all in one place.",
   "welcomeStart": "Get started",
   "stepRequest": "Requested",
   "stepAccepted": "Accepted",
@@ -1486,5 +1486,7 @@
   "nextCheckIn": "Next: show your check-in code to the host when you arrive.",
   "nextRate": "Next: rate how it went.",
   "welcomeSceneLabel": "A dental clinic coming together: a chair, a lamp, a tray and a dentist",
-  "welcomeLine": "For dentists, dental nurses and students in Egypt."
+  "welcomeLine": "For dentists, nurses and students in Egypt",
+  "exploreHeadlineMark": "opportunity",
+  "welcomeTitleMark": "one place"
 }

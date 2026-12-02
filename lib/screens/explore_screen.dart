@@ -347,9 +347,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search_rounded),
               hintText: t.searchShort,
-              border: const OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(999))),
-              enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(999))),
-              focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.ink, width: 2), borderRadius: BorderRadius.all(Radius.circular(999))),
+              // An outlined pill, like every search in the app
+              border: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.field, width: 1.3), borderRadius: BorderRadius.all(Radius.circular(999))),
+              enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.field, width: 1.3), borderRadius: BorderRadius.all(Radius.circular(999))),
+              focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.plum, width: 2), borderRadius: BorderRadius.all(Radius.circular(999))),
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
@@ -366,11 +367,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
         ),
         square(icon: Icons.tune_rounded, tooltip: t.filters, onTap: _openFilters, badge: _extraFilters, dark: true),
-        square(
-          icon: _showMap ? Icons.view_list_outlined : Icons.map_outlined,
-          tooltip: _showMap ? t.showList : t.showMap,
-          onTap: () => setState(() => _showMap = !_showMap),
-        ),
       ]),
       const SizedBox(height: 14),
       SizedBox(
@@ -386,8 +382,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 label: Text(labels[f]!),
                 selected: _filter == f,
                 showCheckmark: false,
-                elevation: _filter == f ? 0 : 1,
-                shadowColor: const Color(0x220F1419),
                 onSelected: (_) {
                   _filter = f;
                   _load();
@@ -406,14 +400,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final top = Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Row(children: [
-        Avatar(name: widget.profile.fullName, photoUrl: widget.profile.avatarPath == null ? null : repo.avatarUrl(widget.profile.avatarPath!), radius: 24),
+        Avatar(name: widget.profile.fullName, photoUrl: widget.profile.avatarPath == null ? null : repo.avatarUrl(widget.profile.avatarPath!), radius: 22),
         const SizedBox(width: 12),
-        Expanded(
-          child: Text(t.hello(firstName(widget.profile.fullName)),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.body)),
-        ),
+        Flexible(child: Eyebrow(label: t.hello(firstName(widget.profile.fullName)))),
+        const Spacer(),
         RoundButton(
           icon: _showMap ? Icons.view_agenda_outlined : Icons.map_outlined,
           tooltip: _showMap ? t.showList : t.showMap,
@@ -467,8 +457,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               children: [
                 top,
                 const SizedBox(height: 18),
-                Text(t.exploreHeadline,
-                    style: const TextStyle(fontSize: 28, height: 1.4, fontWeight: FontWeight.w600)),
+                MarkedTitle(text: t.exploreHeadline, mark: t.exploreHeadlineMark, size: 30),
                 const SizedBox(height: 18),
                 _filters(t),
                 const SizedBox(height: 18),

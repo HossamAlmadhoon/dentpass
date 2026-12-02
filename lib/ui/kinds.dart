@@ -4,20 +4,25 @@ import 'package:dentpass/data/models.dart';
 import 'package:dentpass/l10n/app_localizations.dart';
 
 class KindStyle {
-  const KindStyle(this.tint, this.ink, this.icon, this.art);
+  const KindStyle(this.tint, this.ink, this.icon, {required this.dark});
+
+  /// Soft background for the kind's icon and its picture when [dark] is false.
   final Color tint;
+
+  /// Icons and text on [tint].
   final Color ink;
   final IconData icon;
 
-  /// The kind's picture from the clinic illustration (assets/art), shown when a slot has no photos.
-  final String art;
+  /// Whether a slot of this kind without photos shows a plum picture (true) or a sand one.
+  final bool dark;
 }
 
+/// Watching and covering get plum pictures, courses and chairs sand ones, so a list alternates.
 KindStyle kindStyle(SlotKind k) => switch (k) {
-      SlotKind.observe => const KindStyle(Color(0xFFDDF4F1), Color(0xFF0E6F69), Icons.visibility_outlined, 'assets/art/kind_observe.png'),
-      SlotKind.course => const KindStyle(Color(0xFFECEBFD), Color(0xFF4B45C6), Icons.school_outlined, 'assets/art/kind_course.png'),
-      SlotKind.rent => const KindStyle(Color(0xFFFFF4D6), Color(0xFF8A5A00), Icons.event_seat_outlined, 'assets/art/kind_rent.png'),
-      SlotKind.cover => const KindStyle(Color(0xFFFCE4EA), Color(0xFFB23A57), Icons.swap_horiz, 'assets/art/kind_cover.png'),
+      SlotKind.observe => const KindStyle(Color(0xFFF5EEF2), Color(0xFF5A3A54), Icons.visibility_outlined, dark: true),
+      SlotKind.course => const KindStyle(Color(0xFFF1E8E0), Color(0xFF6B4E3D), Icons.school_outlined, dark: false),
+      SlotKind.rent => const KindStyle(Color(0xFFF1E8E0), Color(0xFF6B4E3D), Icons.event_seat_outlined, dark: false),
+      SlotKind.cover => const KindStyle(Color(0xFFF5EEF2), Color(0xFF5A3A54), Icons.swap_horiz_rounded, dark: true),
     };
 
 String kindName(AppLocalizations t, SlotKind k) => switch (k) {

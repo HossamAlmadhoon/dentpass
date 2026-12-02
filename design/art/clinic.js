@@ -7,12 +7,13 @@ const path = require('path');
 const { Resvg } = require('@resvg/resvg-js');
 
 const C = {
-  wall: '#EEF0FB', floor: '#E2E5F4', line: '#D5D9EA', metal: '#C9CDE0', metalDark: '#B4BAD3',
-  glove: '#5B55D6', gloveLight: '#7C77E8', gloveDark: '#433DB5',
-  lamp: '#FFCB57', lampSoft: '#FFE08A', screen: '#262A4A',
-  scrub: '#1FA89E', scrubDark: '#12726C', scrubLight: '#E8F7F5',
-  skinA: '#C68A63', skinB: '#D9A17C', hair: '#2B2140', shoe: '#2B2E45',
-  hijab: '#E9A2BD', hijabDark: '#D98AA8', lilac: '#8B85E8', trousers: '#3A3F66', sky: '#DCE8FF',
+  // DentPass "Paper": blush room, plum chair, lime light
+  wall: '#F5EEF2', floor: '#EDE3E8', line: '#E2D6DE', metal: '#CFC3CB', metalDark: '#B7A8B2',
+  glove: '#6E4A67', gloveLight: '#8E6886', gloveDark: '#4E3248',
+  lamp: '#D6EE7B', lampSoft: '#E6F4A8', screen: '#3A2A36',
+  scrub: '#6E9C88', scrubDark: '#4F7766', scrubLight: '#EAF2EE',
+  skinA: '#C68A63', skinB: '#D9A17C', hair: '#2B2140', shoe: '#3A2A36',
+  hijab: '#E9A2BD', hijabDark: '#D98AA8', lilac: '#8B85E8', trousers: '#4E3F4A', sky: '#E8EEF6',
 };
 
 const tooth = 'M7 3c-2.5 0-4 2-4 4.5 0 3 1.2 4.2 1.8 7.5.5 3 1 6 2.7 6 1.6 0 1.6-4 2.5-6.3.4-1 .8-1.4 2-1.4s1.6.4 2 1.4c.9 2.3.9 6.3 2.5 6.3 1.7 0 2.2-3 2.7-6 .6-3.3 1.8-4.5 1.8-7.5C21 5 19.5 3 17 3c-2 0-3 1-5 1S9 3 7 3z';
@@ -34,15 +35,15 @@ const layers = {
   monitor: `
     <path d="M14 80 H28" stroke="${C.metal}" stroke-width="5" stroke-linecap="round"/>
     <rect x="26" y="52" width="74" height="52" rx="9" fill="${C.screen}"/>
-    <rect x="31" y="57" width="64" height="42" rx="5" fill="#33385E"/>
+    <rect x="31" y="57" width="64" height="42" rx="5" fill="#4A3746"/>
     <path d="${tooth}" transform="translate(47 60) scale(1.45)" fill="#FFFFFF" opacity=".88"/>
     <path d="M59 72 l2 6 2-4" stroke="${C.screen}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".6"/>
     <circle cx="90" cy="62" r="2.6" fill="${C.scrub}"/>
   `,
   chair: `
-    <ellipse cx="208" cy="248" rx="104" ry="7" fill="#D3D7EC"/>
+    <ellipse cx="208" cy="248" rx="104" ry="7" fill="#E3D6DE"/>
     <rect x="156" y="236" width="104" height="10" rx="5" fill="#FFFFFF" stroke="${C.line}" stroke-width="1.5"/>
-    <rect x="197" y="186" width="22" height="52" rx="5" fill="#E2E5F2"/>
+    <rect x="197" y="186" width="22" height="52" rx="5" fill="#ECE4EA"/>
     <rect x="197" y="186" width="7" height="52" rx="3" fill="#FFFFFF" opacity=".8"/>
     <rect x="186" y="180" width="44" height="12" rx="6" fill="#FFFFFF" stroke="${C.line}" stroke-width="1.5"/>
     <rect x="258" y="187" width="52" height="18" rx="9" transform="rotate(28 284 196)" fill="${C.glove}"/>
@@ -85,9 +86,9 @@ const layers = {
     <path d="M318 186 V242 M302 245 H334" stroke="${C.metal}" stroke-width="4.5" stroke-linecap="round"/>
     <g transform="translate(-4 40)">
       <rect x="292" y="140" width="60" height="9" rx="4.5" fill="#FFFFFF" stroke="${C.line}" stroke-width="1.5"/>
-      <path d="M299 139 L315 134" stroke="#9AA0B8" stroke-width="2.6" stroke-linecap="round"/>
-      <circle cx="318" cy="133" r="3.4" fill="none" stroke="#9AA0B8" stroke-width="2"/>
-      <path d="M323 139 L337 132" stroke="#9AA0B8" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M299 139 L315 134" stroke="#A698A2" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="318" cy="133" r="3.4" fill="none" stroke="#A698A2" stroke-width="2"/>
+      <path d="M323 139 L337 132" stroke="#A698A2" stroke-width="2.6" stroke-linecap="round"/>
       <rect x="339" y="129" width="9" height="10" rx="2" fill="${C.lamp}"/>
     </g>
   `,
@@ -101,8 +102,8 @@ const layers = {
     <path d="M345 137 L352 149 L359 137 Z" fill="${C.scrubLight}"/>
     <path d="M336 146 L322 168 L309 160" stroke="${C.scrub}" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="307" cy="158" r="5" fill="${C.skinA}"/>
-    <path d="M304 155 L295 147" stroke="#9AA0B8" stroke-width="2" stroke-linecap="round"/>
-    <circle cx="293" cy="145" r="3.4" fill="#FFFFFF" stroke="#9AA0B8" stroke-width="1.6"/>
+    <path d="M304 155 L295 147" stroke="#A698A2" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="293" cy="145" r="3.4" fill="#FFFFFF" stroke="#A698A2" stroke-width="1.6"/>
     <path d="M368 146 L374 178" stroke="${C.scrub}" stroke-width="10" stroke-linecap="round"/>
     <circle cx="375" cy="181" r="5" fill="${C.skinA}"/>
     <rect x="347" y="125" width="10" height="12" rx="3" fill="${C.skinA}"/>
@@ -121,7 +122,7 @@ const layers = {
     <rect x="55" y="194" width="12" height="51" rx="6" fill="${C.trousers}"/>
     <path d="M30 206 L34 154 Q36 140 52 138 Q68 140 70 154 L74 206 Z" fill="#FFFFFF" stroke="${C.line}" stroke-width="1.5"/>
     <path d="M46 141 L52 172 L58 141 Z" fill="${C.lilac}"/>
-    <path d="M47 140 L52 160 L44 150 Z M57 140 L52 160 L60 150 Z" fill="#F4F5FA"/>
+    <path d="M47 140 L52 160 L44 150 Z M57 140 L52 160 L60 150 Z" fill="#F7F2F5"/>
     <path d="M36 150 L42 170 M68 150 L62 170" stroke="${C.line}" stroke-width="12" stroke-linecap="round"/>
     <path d="M36 150 L42 170 M68 150 L62 170" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
     <rect x="38" y="158" width="28" height="20" rx="3" transform="rotate(-6 52 168)" fill="${C.lamp}"/>
