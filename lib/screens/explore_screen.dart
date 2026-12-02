@@ -402,8 +402,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
       child: Row(children: [
         Avatar(name: widget.profile.fullName, photoUrl: widget.profile.avatarPath == null ? null : repo.avatarUrl(widget.profile.avatarPath!), radius: 22),
         const SizedBox(width: 12),
-        Flexible(child: Eyebrow(label: t.hello(firstName(widget.profile.fullName)))),
-        const Spacer(),
+        Expanded(
+          child: Align(alignment: AlignmentDirectional.centerStart, child: Eyebrow(label: t.hello(firstName(widget.profile.fullName)))),
+        ),
         RoundButton(
           icon: _showMap ? Icons.view_agenda_outlined : Icons.map_outlined,
           tooltip: _showMap ? t.showList : t.showMap,
