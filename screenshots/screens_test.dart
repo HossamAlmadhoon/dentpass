@@ -390,7 +390,8 @@ void main() {
     await _show(t, '00_door_list_ar', const SignInScreen(),
         then: () => t.drag(find.byType(CustomScrollView).first, const Offset(0, -620)));
     await _show(t, '00_door_trust_ar', const SignInScreen(),
-        then: () => t.drag(find.byType(CustomScrollView).first, const Offset(0, -2200)));
+        then: () => t.scrollUntilVisible(find.text(lookupAppLocalizations(const Locale('ar')).promiseCode), 300,
+            scrollable: find.byType(Scrollable).first));
     await _show(t, '01_sign_in_ar', const SignInScreen(showWelcome: false));
     await _show(t, '01_sign_in_en', const SignInScreen(showWelcome: false), lang: 'en');
   });
