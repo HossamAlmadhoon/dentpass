@@ -34,6 +34,15 @@ class SharedLink {
     } catch (_) {}
   }
 
+  /// A visitor picked this slot before signing up: open it once they are in.
+  static Future<void> remember(String slotId) async {
+    if (!_uuid.hasMatch(slotId)) return;
+    _slotId = slotId;
+    try {
+      (await SharedPreferences.getInstance()).setString(_key, slotId);
+    } catch (_) {}
+  }
+
   static Future<void> clear() async {
     _slotId = null;
     try {

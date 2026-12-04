@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:dentpass/data/areas.dart';
 import 'package:dentpass/data/models.dart';
 import 'package:dentpass/data/repo.dart';
 import 'package:dentpass/l10n/app_localizations.dart';
@@ -10,6 +11,8 @@ import 'package:dentpass/screens/password_screens.dart';
 import 'package:dentpass/screens/profile_screen.dart';
 import 'package:dentpass/services/shared_link.dart';
 import 'package:dentpass/theme.dart';
+import 'package:dentpass/ui/format.dart';
+import 'package:dentpass/ui/kinds.dart';
 import 'package:dentpass/ui/widgets.dart';
 
 /// Signed out: a short welcome first, then the email (or Google) sign-in.
@@ -29,6 +32,8 @@ class _SignInScreenState extends State<SignInScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   late bool _welcome = widget.showWelcome && SharedLink.slotId == null;
+  // Opened from a shared link: no front door to go back to
+  final bool _fromLink = SharedLink.slotId != null;
   // Someone opening a shared slot is most likely new
   bool _signUp = SharedLink.slotId != null;
   bool _agreed = false;
@@ -130,7 +135,7 @@ class _SignInScreenState extends State<SignInScreen> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
             children: [
               Row(children: [
-                if (!shared)
+                if (!_fromLink)
                   RoundButton(
                     icon: Icons.arrow_back_rounded, // turns to face right in Arabic by itself
                     tooltip: MaterialLocalizations.of(context).backButtonTooltip,
@@ -313,9 +318,10 @@ class _GoogleG extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// The first thing a signed-out visitor sees: a clinic that builds itself, kept calm.
-/// The room appears, the chair rises, the lamp swings in and lights up, the tray slides over
-/// and the dentist walks in. Then one line of words and the two ways in.
+/// The front door for visitors: why DentPass exists, "what do you need?", the open
+/// opportunities to browse without an account, how it works and what we promise.
+/// Signing up is only asked for when they want to request a place or host.
+/// The clinic that builds itself stays at the top.
 class _Welcome extends StatefulWidget {
   const _Welcome({super.key, required this.onStart, required this.onSignIn});
   final VoidCallback onStart;
@@ -355,69 +361,294 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  // Nothing to show is fine: the page still explains DentPass and offers sign-up
+  late final Future<List<Slot>> _slots = repo.publicSlots().catchError((_) => <Slot>[]);
+  final _listKey = GlobalKey();
+  _Need? _need;
+  String? _area;
+
+  void _choose(_Need need) {
+    if (need == _Need.host) {
+      widget.onStart();
+      return;
+    }
+    setState(() => _need = _need == need ? null : need);
+    // Bring the matching list into view
+    final ctx = _listKey.currentContext;
+    if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+  }
+
+  bool _fits(Slot s) =>
+      (_area == null || s.area == _area) &&
+      switch (_need) {
+        null || _Need.host => true,
+        _Need.learn => s.kind == SlotKind.observe || s.kind == SlotKind.course,
+        _Need.chair => s.kind == SlotKind.rent,
+        _Need.work => s.kind == SlotKind.cover,
+      };
+
+  Future<void> _preview(Slot slot) async {
+    final t = AppLocalizations.of(context);
+    final request = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.85),
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [
+            IgnorePointer(child: SlotCard(slot: slot, onTap: () {})),
+            const SizedBox(height: 8),
+            FactRow(label: t.when, value: whenText(ctx, slot.startsAt, slot.endsAt)),
+            FactRow(label: t.where, value: '${areaName(ctx, slot.area)}\n${t.addressAfterAccept}'),
+            if (slot.kind != SlotKind.cover) FactRow(label: t.openTo, value: openToText(t, slot.openTo)),
+            if (slot.description.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(slot.description, style: const TextStyle(fontSize: 15, height: 1.6, color: AppColors.body)),
+            ],
+            const SizedBox(height: 20),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t.doorSignUpToRequest)),
+          ]),
+        ),
+      ),
+    );
+    if (request == true) {
+      // Opened right after they sign up (and after the email link, if they confirm on this phone)
+      await SharedLink.remember(slot.id);
+      widget.onStart();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     // The words come in once the clinic has mostly built
     final words = CurvedAnimation(parent: _build, curve: const Interval(0.5, 0.85, curve: Curves.easeOutCubic));
+    Widget section(String title) => Padding(
+          padding: const EdgeInsets.fromLTRB(24, 34, 24, 14),
+          child: Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600)),
+        );
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
+            constraints: const BoxConstraints(maxWidth: 560),
             child: CustomScrollView(slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(0, 10, 0, 20),
-                sliver: SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 22),
-                child: Row(children: [
-                  const _Logo(),
-                  const Spacer(),
-                  const LanguageSwitchButton(),
-                ]),
-              ),
-              const SizedBox(height: 16),
-              // The clinic and its words sit a little above the middle; the buttons stay at the bottom
-              const Spacer(),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _ClinicScene(timeline: _build, idle: _idle)),
-              const SizedBox(height: 32),
-              FadeTransition(
-                opacity: words,
-                child: SlideTransition(
-                  position: Tween(begin: const Offset(0, 0.08), end: Offset.zero).animate(words),
+              SliverList.list(children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 10, 14, 0),
+                  child: Row(children: [
+                    const _Logo(),
+                    const Spacer(),
+                    const LanguageSwitchButton(),
+                  ]),
+                ),
+                const SizedBox(height: 14),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 36), child: _ClinicScene(timeline: _build, idle: _idle)),
+                const SizedBox(height: 22),
+                // Why DentPass exists, in one line, then what it offers
+                FadeTransition(
+                  opacity: words,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text(t.welcomeTitle,
-                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, height: 1.45)),
+                      Text(t.doorTitle, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600, height: 1.4)),
                       const SizedBox(height: 10),
-                      Text(t.welcomeLine, style: const TextStyle(color: AppColors.body, fontSize: 15.5, height: 1.6)),
+                      Text(t.doorLine, style: const TextStyle(color: AppColors.body, fontSize: 15.5, height: 1.65)),
                     ]),
                   ),
                 ),
+                section(t.doorNeedTitle),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 1.25,
+                    children: [
+                      for (final n in _Need.values)
+                        _NeedTile(need: n, selected: _need == n, onTap: () => _choose(n)),
+                    ],
+                  ),
+                ),
+              ]),
+              // The open opportunities, browsable without an account
+              SliverToBoxAdapter(child: KeyedSubtree(key: _listKey, child: section(t.doorOpenNow))),
+              FutureBuilder<List<Slot>>(
+                future: _slots,
+                builder: (context, snap) {
+                  if (snap.connectionState != ConnectionState.done) {
+                    return const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(24), child: LoadingView()));
+                  }
+                  final all = snap.data ?? const <Slot>[];
+                  final areas = <String, int>{};
+                  for (final s in all) {
+                    areas[s.area] = (areas[s.area] ?? 0) + 1;
+                  }
+                  final areaList = areas.keys.toList()..sort((a, b) => areas[b]!.compareTo(areas[a]!));
+                  final shown = all.where(_fits).toList();
+                  return SliverList.list(children: [
+                    if (areaList.length > 1)
+                      SizedBox(
+                        height: 48,
+                        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), children: [
+                          for (final a in [null, ...areaList])
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 8),
+                              child: ChoiceChip(
+                                label: Text(a == null ? '${t.doorAllAreas}  ${all.length}' : '${areaName(context, a)}  ${areas[a]}'),
+                                selected: _area == a,
+                                onSelected: (_) => setState(() => _area = a),
+                              ),
+                            ),
+                        ]),
+                      ),
+                    const SizedBox(height: 8),
+                    if (shown.isEmpty)
+                      EmptyView(text: t.doorEmpty)
+                    else
+                      for (final s in shown.take(12))
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                          child: SlotCard(slot: s, onTap: () => _preview(s)),
+                        ),
+                  ]);
+                },
               ),
-              const SizedBox(height: 24),
-              const Spacer(flex: 2),
-              // The two ways in stay at the bottom, where a thumb reaches
-              FadeTransition(
-                opacity: words,
-                child: Padding(
+              SliverList.list(children: [
+                section(t.doorHowTitle),
+                Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    FilledButton(onPressed: widget.onStart, child: Text(t.welcomeStart)),
-                    const SizedBox(height: 10),
-                    OutlinedButton(onPressed: widget.onSignIn, child: Text(t.signIn)),
+                  child: Column(children: [
+                    for (final (i, step) in [t.doorStep1, t.doorStep2, t.doorStep3, t.doorStep4, t.doorStep5].indexed)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(color: AppColors.gloveTint, shape: BoxShape.circle),
+                            child: Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.glove)),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(step, style: const TextStyle(fontSize: 15.5, height: 1.5))),
+                        ]),
+                      ),
                   ]),
                 ),
-              ),
-                  ]),
+                section(t.doorPromisesTitle),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+                    child: Column(children: [
+                      for (final (icon, text) in [
+                        (Icons.verified_outlined, t.promisePapers),
+                        (Icons.currency_exchange_rounded, t.promiseRefund),
+                        (Icons.history_rounded, t.promiseLate),
+                        (Icons.pin_outlined, t.promiseCode),
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Icon(icon, color: AppColors.nile, size: 22),
+                            const SizedBox(width: 12),
+                            Expanded(child: Text(text, style: const TextStyle(fontSize: 15, height: 1.5))),
+                          ]),
+                        ),
+                    ]),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 28),
+              ]),
             ]),
           ),
+        ),
+      ),
+      // The two ways in stay at the bottom, where a thumb reaches
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: AppColors.line)),
+        ),
+        child: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Row(children: [
+            Expanded(child: OutlinedButton(onPressed: widget.onSignIn, child: Text(t.signIn))),
+            const SizedBox(width: 10),
+            Expanded(flex: 2, child: FilledButton(onPressed: widget.onStart, child: Text(t.welcomeStart))),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// What a visitor came for. Hosting goes straight to sign-up; the rest filter the list.
+enum _Need { learn, chair, work, host }
+
+class _NeedTile extends StatelessWidget {
+  const _NeedTile({required this.need, required this.selected, required this.onTap});
+  final _Need need;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final (kind, title, line) = switch (need) {
+      _Need.learn => (SlotKind.course, t.needLearn, t.needLearnLine),
+      _Need.chair => (SlotKind.rent, t.needChair, t.needChairLine),
+      _Need.work => (SlotKind.cover, t.needWork, t.needWorkLine),
+      _Need.host => (SlotKind.observe, t.needHost, t.needHostLine),
+    };
+    final ks = kindStyle(kind);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.glove : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(children: [
+            PositionedDirectional(
+              end: -6,
+              bottom: -4,
+              child: Opacity(
+                opacity: selected ? 0.35 : 1,
+                child: Container(
+                  width: 74,
+                  height: 74,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: ks.tint, shape: BoxShape.circle),
+                  child: Image.asset(ks.art, fit: BoxFit.contain, excludeFromSemantics: true),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: selected ? Colors.white : AppColors.ink)),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 54),
+                  child: Text(line,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 12.5, height: 1.4, color: selected ? const Color(0xFFDCDAFB) : AppColors.body)),
+                ),
+              ]),
+            ),
+          ]),
         ),
       ),
     );

@@ -294,6 +294,12 @@ class Repo {
     return rows.isEmpty ? null : Slot.fromMap(rows.first as Map<String, dynamic>);
   }
 
+  /// Open, upcoming slots for visitors who have not signed up yet (public details only).
+  Future<List<Slot>> publicSlots() async {
+    final rows = await db.rpc('public_slots', params: {'p_limit': 60}) as List;
+    return [for (final r in rows) Slot.fromMap(r as Map<String, dynamic>)];
+  }
+
   /// Host cancels a slot people asked for. [reason]: patient, emergency or other (then [note] is needed).
   Future<void> cancelSlot(String slotId, String reason, String note) async {
     await db.rpc('cancel_slot', params: {'p_slot': slotId, 'p_reason': reason, 'p_note': note});
