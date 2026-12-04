@@ -480,16 +480,24 @@ void main() {
   testWidgets('05 tabs', (t) async {
     tolerant();
     Future<void> tab(int i) => t.tap(find.descendant(of: find.byType(FloatingNav), matching: find.byType(InkWell)).at(i));
-    await _show(t, '05_post', HomeShell(profile: _me(), onProfileChanged: () {}), height: 1800, then: () => tab(1));
+    final arT = lookupAppLocalizations(const Locale('ar'));
+    await _show(t, '05_post_pick', HomeShell(profile: _me(), onProfileChanged: () {}),
+        then: () => t.tap(find.byTooltip(arT.tabPost)));
+    await _show(t, '05_post', HomeShell(profile: _me(), onProfileChanged: () {}), height: 1200, then: () async {
+      await t.tap(find.byTooltip(arT.tabPost));
+      await t.pumpAndSettle();
+      await t.tap(find.text(arT.kindRent).last);
+    });
     await _show(t, '05_post_unverified', HomeShell(profile: _me(status: 'unverified'), onProfileChanged: () {}),
-        then: () => tab(1));
-    await _show(t, '05_bookings', HomeShell(profile: _me(), onProfileChanged: () {}), then: () => tab(2));
+        then: () => t.tap(find.byTooltip(arT.tabPost)));
+    await _show(t, '05_bookings', HomeShell(profile: _me(), onProfileChanged: () {}), then: () => tab(1));
     await _show(t, '05_bookings_posts', HomeShell(profile: _me(), onProfileChanged: () {}), then: () async {
-      await tab(2);
+      await tab(1);
       await t.pumpAndSettle();
       await t.tap(find.byType(Tab).last);
     });
     await _show(t, '05_profile', HomeShell(profile: _me(), onProfileChanged: () {}), height: 1500, then: () => tab(3));
+    await _show(t, '05_alerts', HomeShell(profile: _me(), onProfileChanged: () {}), then: () => tab(2));
   });
 
   testWidgets('07 held payments', (t) async {

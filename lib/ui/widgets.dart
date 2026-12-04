@@ -236,24 +236,19 @@ String priceText(BuildContext context, int amount) {
   return amount == 0 ? t.free : t.priceEgp(money(context, amount));
 }
 
-/// A slot's picture: the host's first photo, or the kind's scene from the clinic on its soft colour.
+/// A slot's picture: the host's first photo, or a photo for its kind.
 class SlotMedia extends StatelessWidget {
   const SlotMedia({super.key, required this.slot, this.radius = 22, this.artScale = 0.78});
   final Slot slot;
   final double radius;
+
+  /// Kept for callers from the drawing days; photos always fill.
   final double artScale;
 
   @override
   Widget build(BuildContext context) {
     final ks = kindStyle(slot.kind);
-    final art = LayoutBuilder(
-      builder: (context, c) => Container(
-        color: ks.tint,
-        alignment: AlignmentDirectional.bottomEnd,
-        padding: EdgeInsets.all(c.maxHeight * 0.06),
-        child: Image.asset(ks.art, height: c.maxHeight * artScale, fit: BoxFit.contain, gaplessPlayback: true),
-      ),
-    );
+    final art = Image.asset(ks.photo, fit: BoxFit.cover, width: double.infinity, height: double.infinity, gaplessPlayback: true);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: slot.photoPaths.isEmpty
@@ -261,6 +256,8 @@ class SlotMedia extends StatelessWidget {
           : Image.network(
               repo.photoUrl(slot.photoPaths.first),
               fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
               errorBuilder: (context, error, stack) => art,
             ),
     );
@@ -545,6 +542,49 @@ class ListHeading extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 4, bottom: 10),
         child: Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.body)),
+      );
+}
+
+/// A section title with a short teal bar before it, an optional count, and an optional
+/// "see all"-style link at the other end.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({super.key, required this.title, this.count, this.actionLabel, this.onAction});
+  final String title;
+  final int? count;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 12),
+        child: Row(children: [
+          Container(
+            width: 4,
+            height: 18,
+            decoration: BoxDecoration(color: AppColors.glove, borderRadius: BorderRadius.circular(2)),
+          ),
+          const SizedBox(width: 8),
+          Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          if (count != null) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+              decoration: BoxDecoration(color: AppColors.gloveTint, borderRadius: BorderRadius.circular(999)),
+              child: Text('$count', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.glove)),
+            ),
+          ],
+          const Spacer(),
+          if (actionLabel != null)
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 36)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(actionLabel!, style: const TextStyle(fontSize: 13.5)),
+                const SizedBox(width: 4),
+                const Icon(Icons.arrow_forward_rounded, size: 16),
+              ]),
+            ),
+        ]),
       );
 }
 

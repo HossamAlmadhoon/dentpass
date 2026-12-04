@@ -1,33 +1,34 @@
 import 'package:flutter/material.dart';
 
-/// DentPass "Porcelain": light porcelain rooms, glove indigo for what you can press,
-/// scrub teal for good news and lamp yellow for light. Each kind of slot has its own soft colour.
+/// DentPass "Clinic": clean white rooms, one deep clinic teal for what you can press,
+/// warm sand for small highlights, and real photos doing the talking.
+/// (Token names are kept from earlier versions so every screen follows along.)
 class AppColors {
-  static const ground = Color(0xFFF6F7FB); // page background: porcelain
-  static const studio = Color(0xFFEEF0F8); // quiet fills, behind artwork
-  static const ink = Color(0xFF1B1D2A); // text
-  static const body = Color(0xFF454A5E);
-  static const muted = Color(0xFF6A7086);
-  static const line = Color(0xFFE5E7F0);
-  static const field = Color(0xFFD4D7E4);
-  static const track = Color(0xFFE7E9F2);
+  static const ground = Color(0xFFF7F8F8); // page background
+  static const studio = Color(0xFFEFF3F2); // quiet fills
+  static const ink = Color(0xFF14201F); // text
+  static const body = Color(0xFF45524F);
+  static const muted = Color(0xFF6B7774);
+  static const line = Color(0xFFE6EBEA);
+  static const field = Color(0xFFD3DCDA);
+  static const track = Color(0xFFE6ECEB);
 
-  /// Glove indigo: buttons, the open tab, selected things.
-  static const glove = Color(0xFF4B45C6);
-  static const gloveTint = Color(0xFFECEBFD);
+  /// Clinic teal: buttons, the open tab, selected things.
+  static const glove = Color(0xFF0F6E69);
+  static const gloveTint = Color(0xFFE2F2F0);
 
-  /// Lamp yellow: highlights and the light of the clinic. Always with ink text on it.
-  static const lamp = Color(0xFFFFCB57);
-  static const lampTint = Color(0xFFFFF4D6);
+  /// Warm sand: small highlights (the current step, badges). Always with ink text on it.
+  static const lamp = Color(0xFFF2C46B);
+  static const lampTint = Color(0xFFFCF1DA);
 
-  /// Kept name for "good news" colour (accepted, paid, checked in): scrub teal.
-  static const nile = Color(0xFF0E8A82);
-  static const nileTint = Color(0xFFDDF4F1);
+  /// Good news (accepted, paid, checked in).
+  static const nile = Color(0xFF2E7D4F);
+  static const nileTint = Color(0xFFE2F2E8);
 
-  /// Earlier name for the accent; now the lamp yellow.
+  /// Earlier name for the accent.
   static const mint = lamp;
-  static const blue = Color(0xFF3B4FA8);
-  static const blueTint = Color(0xFFE5E9FA);
+  static const blue = Color(0xFF34589E);
+  static const blueTint = Color(0xFFE5ECF8);
   static const amber = Color(0xFF8A5A00);
   static const amberTint = Color(0xFFFFF0CC);
   static const coral = Color(0xFFD84C6A);
@@ -37,8 +38,8 @@ class AppColors {
 }
 
 /// Soft shadow used under floating cards and buttons.
-const softShadow = [BoxShadow(color: Color(0x1A3A3F8F), blurRadius: 30, offset: Offset(0, 12))];
-const lightShadow = [BoxShadow(color: Color(0x123A3F8F), blurRadius: 18, offset: Offset(0, 6))];
+const softShadow = [BoxShadow(color: Color(0x14102A28), blurRadius: 28, offset: Offset(0, 10))];
+const lightShadow = [BoxShadow(color: Color(0x0F102A28), blurRadius: 16, offset: Offset(0, 4))];
 
 /// Pages fade and drift a little in the reading direction, rather than sliding in whole.
 class SoftPageTransitions extends PageTransitionsBuilder {

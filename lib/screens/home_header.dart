@@ -21,8 +21,11 @@ import 'package:dentpass/ui/widgets.dart';
 /// The personal top of Explore: a greeting, your next slot, what you host next,
 /// requests waiting for you, and a nudge to turn on phone notifications.
 class HomeHeader extends StatefulWidget {
-  const HomeHeader({super.key, required this.profile, required this.refreshKey});
+  const HomeHeader({super.key, required this.profile, required this.refreshKey, this.banner});
   final Profile profile;
+
+  /// Shown at the top when there is no booking or hosting to show there.
+  final Widget? banner;
 
   /// Changes whenever Explore reloads, so the header reloads with it.
   final int refreshKey;
@@ -71,8 +74,17 @@ class _HomeHeaderState extends State<HomeHeader> {
         future: _home,
         builder: (context, snap) {
           final h = snap.data;
-          if (h == null) return const SizedBox.shrink();
+          if (h == null) {
+            // Still loading: nothing yet, so the top doesn't jump; failed: the banner
+            return snap.hasError && widget.banner != null
+                ? Padding(padding: const EdgeInsets.only(bottom: 12), child: widget.banner)
+                : const SizedBox.shrink();
+          }
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (h.next == null && h.hostingNext == null && widget.banner != null) ...[
+              widget.banner!,
+              const SizedBox(height: 12),
+            ],
             if (h.next != null) ...[
               _NextSlotCard(next: h.next!, onOpen: () => _open(SlotDetailScreen(slotId: h.next!.slotId, profile: widget.profile))),
               const SizedBox(height: 12),
@@ -157,16 +169,16 @@ class _NextSlotCard extends StatelessWidget {
       child: InkWell(
         onTap: onOpen,
         child: Stack(children: [
-          // The kind's figure peeks in from the corner
+          // The kind's photo, in a ring, in the corner
           PositionedDirectional(
-            end: -16,
-            top: -16,
+            end: 16,
+            top: 16,
             child: Container(
-              width: 124,
-              height: 124,
-              padding: const EdgeInsets.fromLTRB(16, 22, 22, 16),
-              decoration: BoxDecoration(color: ks.tint, shape: BoxShape.circle),
-              child: Image.asset(ks.art, fit: BoxFit.contain, excludeFromSemantics: true),
+              width: 76,
+              height: 76,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), shape: BoxShape.circle),
+              child: ClipOval(child: Image.asset(ks.photo, fit: BoxFit.cover, excludeFromSemantics: true)),
             ),
           ),
           Padding(

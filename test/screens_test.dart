@@ -91,7 +91,7 @@ void main() {
       restore();
     });
 
-    testWidgets('post a slot screen, every type ($lang)', (tester) async {
+    testWidgets('post a slot: pick a type, steps check their fields ($lang)', (tester) async {
       await _phone(tester);
       final restore = _ignoreOverflow();
       await tester.pumpWidget(_app(PostSlotScreen(onPosted: (_) {}), lang));
@@ -101,8 +101,12 @@ void main() {
         await tester.tap(find.text(name));
         await tester.pumpAndSettle();
       }
-      await tester.scrollUntilVisible(find.text(t.whoNeeded), 200, scrollable: find.byType(Scrollable).first);
-      expect(find.text(t.whoNeeded), findsOneWidget);
+      // Four short steps; each one checks its own fields before moving on
+      expect(find.text(t.postStepOf(1, 4)), findsOneWidget);
+      await tester.tap(find.text(t.next));
+      await tester.pumpAndSettle();
+      expect(find.text(t.errTitleShort), findsOneWidget);
+      expect(find.text(t.postStepOf(1, 4)), findsOneWidget);
       restore();
     });
 

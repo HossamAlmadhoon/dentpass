@@ -4,20 +4,28 @@ import 'package:dentpass/data/models.dart';
 import 'package:dentpass/l10n/app_localizations.dart';
 
 class KindStyle {
-  const KindStyle(this.tint, this.ink, this.icon, this.art);
+  const KindStyle(this.tint, this.ink, this.icon, this.art, this.photo);
   final Color tint;
   final Color ink;
   final IconData icon;
 
-  /// The kind's picture from the clinic illustration (assets/art), shown when a slot has no photos.
+  /// The kind's drawing from the clinic illustration (assets/art), for empty screens.
   final String art;
+
+  /// The kind's photo (assets/photos), shown when a slot has no photos of its own and on the
+  /// service circles.
+  final String photo;
 }
 
 KindStyle kindStyle(SlotKind k) => switch (k) {
-      SlotKind.observe => const KindStyle(Color(0xFFDDF4F1), Color(0xFF0E6F69), Icons.visibility_outlined, 'assets/art/kind_observe.png'),
-      SlotKind.course => const KindStyle(Color(0xFFECEBFD), Color(0xFF4B45C6), Icons.school_outlined, 'assets/art/kind_course.png'),
-      SlotKind.rent => const KindStyle(Color(0xFFFFF4D6), Color(0xFF8A5A00), Icons.event_seat_outlined, 'assets/art/kind_rent.png'),
-      SlotKind.cover => const KindStyle(Color(0xFFFCE4EA), Color(0xFFB23A57), Icons.swap_horiz, 'assets/art/kind_cover.png'),
+      SlotKind.observe => const KindStyle(Color(0xFFDDF2EF), Color(0xFF0F6E69), Icons.visibility_outlined,
+          'assets/art/kind_observe.png', 'assets/photos/kind_observe.jpg'),
+      SlotKind.course => const KindStyle(Color(0xFFE5ECF8), Color(0xFF34589E), Icons.school_outlined,
+          'assets/art/kind_course.png', 'assets/photos/kind_course.jpg'),
+      SlotKind.rent => const KindStyle(Color(0xFFFFF1D6), Color(0xFF8A5A00), Icons.event_seat_outlined,
+          'assets/art/kind_rent.png', 'assets/photos/kind_rent.jpg'),
+      SlotKind.cover => const KindStyle(Color(0xFFFBE5EA), Color(0xFFA8364F), Icons.swap_horiz,
+          'assets/art/kind_cover.png', 'assets/photos/kind_cover.jpg'),
     };
 
 String kindName(AppLocalizations t, SlotKind k) => switch (k) {

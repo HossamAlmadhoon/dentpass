@@ -6,6 +6,7 @@ import 'package:dentpass/l10n/app_localizations.dart';
 import 'package:dentpass/screens/bookings_screen.dart';
 import 'package:dentpass/screens/explore_screen.dart';
 import 'package:dentpass/screens/info_screens.dart';
+import 'package:dentpass/screens/notifications_screen.dart';
 import 'package:dentpass/screens/post_slot_screen.dart';
 import 'package:dentpass/screens/profile_screen.dart';
 import 'package:dentpass/screens/slot_detail_screen.dart';
@@ -15,7 +16,7 @@ import 'package:dentpass/services/shared_link.dart';
 import 'package:dentpass/theme.dart';
 import 'package:dentpass/ui/feedback.dart';
 
-/// The four tabs every member sees. Posting needs the verified mark.
+/// The tabs every member sees, with a + in the middle for dentists to post. Posting needs the verified mark.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.profile, required this.onProfileChanged});
   final Profile profile;
@@ -51,6 +52,37 @@ class _HomeShellState extends State<HomeShell> {
 
   void _go(int i) => setState(() => _tab = i);
 
+  /// The + in the middle: pick what to post, then the short steps. Unverified members get
+  /// the papers screen first.
+  Future<void> _create() async {
+    if (!widget.profile.isVerified) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(),
+            body: GetVerifiedScreen(profile: widget.profile, onChanged: widget.onProfileChanged),
+          ),
+        ),
+      );
+      return;
+    }
+    final kind = await pickPostKind(context);
+    if (kind == null || !mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (ctx) => PostSlotScreen(
+          initialKind: kind,
+          onPosted: (id) {
+            Navigator.pop(ctx);
+            _posted(id);
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _posted(String slotId) async {
     final t = AppLocalizations.of(context);
     setState(() {
@@ -82,13 +114,13 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    // Only dentists post, so nurses and students get three tabs
+    // Only dentists post, so only they get the + in the middle
     final canPost = widget.profile.role == MemberRole.dentist;
-    final visible = canPost ? const [0, 1, 2, 3] : const [0, 2, 3];
+    const visible = [0, 2, 4, 3];
     // Explore stays in memory, so coming back to it is instant; the other tabs load fresh each time
     final explore = ExploreScreen(
       profile: widget.profile,
-      onPostSlot: canPost ? () => _go(1) : null,
+      onPostSlot: canPost ? _create : null,
       onProfileChanged: widget.onProfileChanged,
     );
     final other = switch (_tab) {
@@ -97,6 +129,7 @@ class _HomeShellState extends State<HomeShell> {
           ? PostSlotScreen(key: ValueKey(_postKey), onPosted: _posted)
           : GetVerifiedScreen(profile: widget.profile, onChanged: widget.onProfileChanged),
       2 => BookingsScreen(profile: widget.profile),
+      4 => NotificationsScreen(profile: widget.profile),
       _ => ProfileScreen(profile: widget.profile, onChanged: widget.onProfileChanged),
     };
 
@@ -105,10 +138,12 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: FloatingNav(
         selected: visible.contains(_tab) ? visible.indexOf(_tab) : 0,
         onSelect: (i) => _go(visible[i]),
+        onCreate: canPost ? _create : null,
+        createLabel: t.tabPost,
         items: [
-          (Icons.explore_outlined, Icons.explore, t.tabExplore),
-          if (canPost) (Icons.add_circle_outline, Icons.add_circle, t.tabPost),
+          (Icons.home_outlined, Icons.home_rounded, t.tabExplore),
           (Icons.event_note_outlined, Icons.event_note, t.tabBookings),
+          (Icons.notifications_none_rounded, Icons.notifications_rounded, t.tabAlerts),
           (Icons.person_outline, Icons.person, t.tabProfile),
         ],
       ),
@@ -116,66 +151,95 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
-/// The tab bar: a white pill floating over the page. Every tab keeps its name, and the
-/// open one sits on a mint circle, so it is always clear where you are.
+/// The tab bar: white across the bottom. The open tab shows its icon and name together on a
+/// soft teal pill; the others show a quiet icon and name. Dentists get a raised + in the middle.
 class FloatingNav extends StatelessWidget {
-  const FloatingNav({super.key, required this.items, required this.selected, required this.onSelect});
+  const FloatingNav({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.onSelect,
+    this.onCreate,
+    this.createLabel = '',
+  });
   final List<(IconData, IconData, String)> items;
   final int selected;
   final ValueChanged<int> onSelect;
+  final VoidCallback? onCreate;
+  final String createLabel;
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.ground,
+    Widget tab(int i) => Expanded(
+          child: Semantics(
+            selected: i == selected,
+            button: true,
+            label: items[i].$3,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => onSelect(i),
+              child: Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: i == selected ? AppColors.gloveTint : Colors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(i == selected ? items[i].$2 : items[i].$1, size: 23, color: i == selected ? AppColors.glove : AppColors.muted),
+                    const SizedBox(height: 3),
+                    ExcludeSemantics(
+                      child: Text(items[i].$3,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500,
+                            color: i == selected ? AppColors.glove : AppColors.muted,
+                          )),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        );
+    final half = items.length ~/ 2;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: Container(
-            height: 70,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), boxShadow: softShadow),
-            child: Row(children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  child: Semantics(
-                    selected: i == selected,
-                    button: true,
-                    label: items[i].$3,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(999),
-                      onTap: () => onSelect(i),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 260),
-                          curve: Curves.easeOutCubic,
-                          width: i == selected ? 52 : 36,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: i == selected ? AppColors.glove : Colors.transparent,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Icon(i == selected ? items[i].$2 : items[i].$1,
-                              size: 22, color: i == selected ? Colors.white : AppColors.body),
-                        ),
-                        const SizedBox(height: 3),
-                        ExcludeSemantics(
-                          child: Text(items[i].$3,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: i == selected ? FontWeight.w800 : FontWeight.w600,
-                                color: i == selected ? AppColors.glove : AppColors.body,
-                              )),
-                        ),
-                      ]),
+        child: SizedBox(
+          height: 70,
+          child: Row(children: [
+            for (var i = 0; i < (onCreate == null ? items.length : half); i++) tab(i),
+            if (onCreate != null) ...[
+              // Not an InkWell, so the tabs keep their order for tests and screen readers
+              Semantics(
+                button: true,
+                label: createLabel,
+                child: Tooltip(
+                  message: createLabel,
+                  child: GestureDetector(
+                    onTap: onCreate,
+                    child: Container(
+                      width: 56,
+                      height: 56,
+                      margin: const EdgeInsets.symmetric(horizontal: 6),
+                      decoration: const BoxDecoration(color: AppColors.glove, shape: BoxShape.circle, boxShadow: softShadow),
+                      child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
                     ),
                   ),
                 ),
-            ]),
-          ),
+              ),
+              for (var i = half; i < items.length; i++) tab(i),
+            ],
+          ]),
         ),
       ),
     );

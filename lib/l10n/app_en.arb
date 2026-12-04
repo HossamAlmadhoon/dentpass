@@ -42,7 +42,7 @@
   "pendingBody": "You can use DentPass as soon as your account is approved. We'll let you know here.",
   "checkAgain": "Check again",
   "signOut": "Sign out",
-  "tabExplore": "Explore",
+  "tabExplore": "Home",
   "tabPost": "Post",
   "tabBookings": "Bookings",
   "tabProfile": "Profile",
@@ -1545,6 +1545,32 @@
     "placeholders": {
       "title": {
         "type": "String"
+      }
+    }
+  },
+  "tabAlerts": "Alerts",
+  "servicesTitle": "Services",
+  "bannerHostTitle": "An empty chair or a case to share?",
+  "bannerHostLine": "Post it in a minute; dentists near you see it straight away.",
+  "bannerHostAction": "Post now",
+  "bannerLearnTitle": "Learn by doing",
+  "bannerLearnLine": "Hands-on courses and real cases with verified hosts.",
+  "bannerLearnAction": "See courses and cases",
+  "back": "Back",
+  "next": "Next",
+  "postStepBasics": "What you're offering",
+  "postStepPlace": "When and where",
+  "postStepPeople": "Places and price",
+  "postStepReview": "Check and publish",
+  "postStepOf": "Step {step} of {total}",
+  "postReviewLead": "This is how it will look to dentists. You can still go back and change anything.",
+  "@postStepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
       }
     }
   }

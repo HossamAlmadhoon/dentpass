@@ -14,6 +14,7 @@ import 'package:dentpass/services/location.dart';
 import 'package:dentpass/theme.dart';
 import 'package:dentpass/ui/feedback.dart';
 import 'package:dentpass/ui/format.dart';
+import 'package:dentpass/ui/kinds.dart';
 import 'package:dentpass/ui/maps.dart';
 import 'package:dentpass/ui/widgets.dart';
 
@@ -299,12 +300,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _filters(AppLocalizations t) {
-    final labels = {
-      _Filter.all: t.filterAll,
-      _Filter.learn: t.filterLearn,
-      _Filter.rent: t.filterRent,
-      _Filter.cover: t.filterCover,
-    };
     Widget square({required IconData icon, required String tooltip, required VoidCallback onTap, int badge = 0, bool dark = false}) =>
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 8),
@@ -341,65 +336,106 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ),
       ]);
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Expanded(
-          child: TextField(
-            controller: _search,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search_rounded),
-              hintText: t.searchShort,
-              border: const OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(999))),
-              enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(999))),
-              focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.ink, width: 2), borderRadius: BorderRadius.all(Radius.circular(999))),
-              suffixIcon: _search.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: t.cancel,
-                      icon: const Icon(Icons.close),
-                      onPressed: () {
-                        _search.clear();
-                        _load();
-                      },
-                    ),
-            ),
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _load(),
+    return Row(children: [
+      Expanded(
+        child: TextField(
+          controller: _search,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search_rounded, color: AppColors.muted),
+            hintText: t.searchShort,
+            filled: true,
+            fillColor: Colors.white,
+            border: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.line), borderRadius: BorderRadius.all(Radius.circular(18))),
+            enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.line), borderRadius: BorderRadius.all(Radius.circular(18))),
+            focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.glove, width: 1.6), borderRadius: BorderRadius.all(Radius.circular(18))),
+            suffixIcon: _search.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: t.cancel,
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _search.clear();
+                      _load();
+                    },
+                  ),
+          ),
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _load(),
+        ),
+      ),
+      square(icon: Icons.tune_rounded, tooltip: t.filters, onTap: _openFilters, badge: _extraFilters, dark: true),
+    ]);
+  }
+
+  /// The services as round photos, like shelves in a shop: one tap filters the list.
+  Widget _services(AppLocalizations t) {
+    Widget circle(_Filter f, String label, {String? photo, IconData? icon}) {
+      final on = _filter == f;
+      return Semantics(
+        button: true,
+        selected: on,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            _filter = on && f != _Filter.all ? _Filter.all : f;
+            _load();
+          },
+          child: SizedBox(
+            width: 76,
+            child: Column(children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                width: 68,
+                height: 68,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: on ? AppColors.glove : Colors.transparent, width: 2.4),
+                ),
+                child: ClipOval(
+                  child: photo != null
+                      ? Image.asset(photo, fit: BoxFit.cover, excludeFromSemantics: true)
+                      : ColoredBox(color: AppColors.gloveTint, child: Icon(icon, color: AppColors.glove, size: 26)),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                    color: on ? AppColors.glove : AppColors.ink,
+                  )),
+            ]),
           ),
         ),
-        square(icon: Icons.tune_rounded, tooltip: t.filters, onTap: _openFilters, badge: _extraFilters, dark: true),
-        square(
-          icon: _showMap ? Icons.view_list_outlined : Icons.map_outlined,
-          tooltip: _showMap ? t.showList : t.showMap,
-          onTap: () => setState(() => _showMap = !_showMap),
-        ),
+      );
+    }
+
+    final role = widget.profile.role;
+    return SizedBox(
+      height: 100,
+      child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
+        circle(_Filter.all, t.filterAll, icon: Icons.apps_rounded),
+        circle(_Filter.learn, t.filterLearn, photo: kindStyle(SlotKind.course).photo),
+        // Students don't rent chairs or cover shifts; nurses don't rent chairs
+        if (role == MemberRole.dentist) circle(_Filter.rent, t.filterRent, photo: kindStyle(SlotKind.rent).photo),
+        if (role != MemberRole.student) circle(_Filter.cover, t.filterCover, photo: kindStyle(SlotKind.cover).photo),
       ]),
-      const SizedBox(height: 14),
-      SizedBox(
-        height: 46,
-        child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
-          for (final f in _Filter.values)
-            // Students don't rent chairs or cover shifts; nurses don't rent chairs
-            if (!(f == _Filter.rent && widget.profile.role != MemberRole.dentist) &&
-                !(f == _Filter.cover && widget.profile.role == MemberRole.student))
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
-              child: ChoiceChip(
-                label: Text(labels[f]!),
-                selected: _filter == f,
-                showCheckmark: false,
-                elevation: _filter == f ? 0 : 1,
-                shadowColor: const Color(0x220F1419),
-                onSelected: (_) {
-                  _filter = f;
-                  _load();
-                },
-              ),
-            ),
-        ]),
-      ),
-    ]);
+    );
+  }
+
+  void _toggleHosts(bool hosts) {
+    _hostsMode = hosts;
+    // The member count is only needed here, so it loads the first time Hosts opens
+    if (_hostsMode && _counts == null) {
+      repo.memberCounts().then((c) {
+        if (mounted) setState(() => _counts = c);
+      }).catchError((_) {});
+    }
+    _load();
   }
 
   @override
@@ -412,10 +448,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
         Avatar(name: widget.profile.fullName, photoUrl: widget.profile.avatarPath == null ? null : repo.avatarUrl(widget.profile.avatarPath!), radius: 24),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(t.hello(firstName(widget.profile.fullName)),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.body)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.hello(firstName(widget.profile.fullName)),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            Text(t.exploreHeadline,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+          ]),
         ),
         RoundButton(
           icon: _showMap ? Icons.view_agenda_outlined : Icons.map_outlined,
@@ -425,6 +463,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
         const SizedBox(width: 10),
         RoundButton(icon: Icons.notifications_none_rounded, tooltip: t.notifications, onTap: _openNotifications, dot: _unread > 0),
       ]),
+    );
+
+    // One clear banner when there is nothing personal to show at the top
+    final banner = _PhotoBanner(
+      photo: widget.onPostSlot != null ? kindStyle(SlotKind.rent).photo : kindStyle(SlotKind.course).photo,
+      title: widget.onPostSlot != null ? t.bannerHostTitle : t.bannerLearnTitle,
+      line: widget.onPostSlot != null ? t.bannerHostLine : t.bannerLearnLine,
+      action: widget.onPostSlot != null ? t.bannerHostAction : t.bannerLearnAction,
+      onTap: widget.onPostSlot ??
+          () {
+            _filter = _Filter.learn;
+            _load();
+          },
     );
 
     return Scaffold(
@@ -445,6 +496,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             return SafeArea(child: Column(children: [
               Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: top),
               Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 10), child: _filters(t)),
+              if (!_hostsMode) Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _services(t)),
               Expanded(
                 child: snap.hasError
                     ? ErrorView(error: snap.error!, onRetry: _load)
@@ -477,36 +529,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
               children: [
                 top,
-                const SizedBox(height: 18),
-                Text(t.exploreHeadline,
-                    style: const TextStyle(fontSize: 28, height: 1.4, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 _filters(t),
                 const SizedBox(height: 18),
-                HomeHeader(profile: widget.profile, refreshKey: _refreshKey),
+                if (!_hostsMode) HomeHeader(profile: widget.profile, refreshKey: _refreshKey, banner: banner),
                 VerifyBanner(profile: widget.profile, onChanged: widget.onProfileChanged ?? () {}),
-                const SizedBox(height: 8),
+                if (!_hostsMode) ...[
+                  SectionHeader(title: t.servicesTitle),
+                  _services(t),
+                  const SizedBox(height: 8),
+                ],
                 // Slots or hosts: same place, one tap apart
-                SegmentedButton<bool>(
-                  style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(value: false, icon: const Icon(Icons.event_seat_outlined), label: Text(t.slotsTitle)),
-                    ButtonSegment(value: true, icon: const Icon(Icons.groups_outlined), label: Text(t.hostsTitle)),
-                  ],
-                  selected: {_hostsMode},
-                  onSelectionChanged: (v) {
-                    _hostsMode = v.first;
-                    // The member count is only needed here, so it loads the first time Hosts opens
-                    if (_hostsMode && _counts == null) {
-                      repo.memberCounts().then((c) {
-                        if (mounted) setState(() => _counts = c);
-                      }).catchError((_) {});
-                    }
-                    _load();
-                  },
+                SectionHeader(
+                  title: _hostsMode ? t.hostsTitle : t.slotsTitle,
+                  count: _hostsMode || !snap.hasData ? null : slots.length,
+                  actionLabel: _hostsMode ? t.slotsTitle : t.hostsTitle,
+                  onAction: () => _toggleHosts(!_hostsMode),
                 ),
-                const SizedBox(height: 18),
                 if (_hostsMode) ...[
                   if (_counts != null && _counts!.show)
                     Padding(
@@ -596,6 +635,67 @@ class _HostResults extends StatelessWidget {
           if (heading != null) ListHeading(t.slotsTitle),
         ]);
       },
+    );
+  }
+}
+
+/// One photo banner with a clear line and one action, for the top of Explore.
+class _PhotoBanner extends StatelessWidget {
+  const _PhotoBanner({required this.photo, required this.title, required this.line, required this.action, required this.onTap});
+  final String photo;
+  final String title;
+  final String line;
+  final String action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return Material(
+      color: AppColors.glove,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 168,
+          child: Stack(fit: StackFit.expand, children: [
+            Image.asset(photo, fit: BoxFit.cover, excludeFromSemantics: true),
+            // Teal from the reading side, so the words always read on the photo
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: rtl ? Alignment.centerRight : Alignment.centerLeft,
+                  end: rtl ? Alignment.centerLeft : Alignment.centerRight,
+                  colors: [AppColors.glove.withValues(alpha: 0.96), AppColors.glove.withValues(alpha: 0.75), AppColors.glove.withValues(alpha: 0.0)],
+                  stops: const [0, 0.45, 0.85],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: Text(title,
+                      style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700, height: 1.35)),
+                ),
+                const SizedBox(height: 4),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: Text(line, maxLines: 2, style: const TextStyle(color: Color(0xFFD9EEEB), fontSize: 13, height: 1.45)),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
+                  child: Text(action, style: const TextStyle(color: AppColors.glove, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }

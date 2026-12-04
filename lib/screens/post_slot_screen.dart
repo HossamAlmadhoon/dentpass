@@ -25,7 +25,10 @@ class _Photo {
 
 /// Post a new slot, or edit one ([existing]) after posting.
 class PostSlotScreen extends StatefulWidget {
-  const PostSlotScreen({super.key, required this.onPosted, this.existing, this.template});
+  const PostSlotScreen({super.key, required this.onPosted, this.existing, this.template, this.initialKind});
+
+  /// Chosen before opening (from the + menu): the form starts on that kind.
+  final SlotKind? initialKind;
 
   /// Called with the slot's id after posting or saving.
   final ValueChanged<String> onPosted;
@@ -51,14 +54,14 @@ class _PostSlotScreenState extends State<PostSlotScreen> {
   final _instapay = TextEditingController();
   String _savedInstapay = '';
   int? _feePercent;
-  late SlotKind _kind = _old?.kind ?? SlotKind.observe;
+  late SlotKind _kind = _old?.kind ?? widget.initialKind ?? SlotKind.observe;
   late String? _area = _old?.area;
   late DateTime? _date = widget.template != null ? null : _old?.startsAt;
   late TimeOfDay _from = _old == null ? const TimeOfDay(hour: 10, minute: 0) : TimeOfDay.fromDateTime(_old.startsAt);
   late TimeOfDay _to = _old == null ? const TimeOfDay(hour: 14, minute: 0) : TimeOfDay.fromDateTime(_old.endsAt);
-  late int _capacity = _old?.capacity ?? 3;
+  late int _capacity = _old?.capacity ?? (widget.initialKind == SlotKind.rent || widget.initialKind == SlotKind.cover ? 1 : 3);
   late MemberRole _needRole = _old?.needRole ?? MemberRole.dentist;
-  late Set<MemberRole> _openTo = {...(_old?.openTo ?? defaultOpenTo(_old?.kind ?? SlotKind.observe))};
+  late Set<MemberRole> _openTo = {...(_old?.openTo ?? defaultOpenTo(_old?.kind ?? widget.initialKind ?? SlotKind.observe))};
   late final List<_Photo> _photos = [
     if (widget.existing != null) for (final p in widget.existing!.photoPaths) _Photo.saved(p),
   ];
@@ -222,6 +225,59 @@ class _PostSlotScreenState extends State<PostSlotScreen> {
     }
   }
 
+  /// Which step of a new post is showing (0 basics, 1 time and place, 2 people and price, 3 review).
+  int _step = 0;
+
+  /// Checks the fields of the current step before moving on.
+  bool _stepOk() {
+    final t = AppLocalizations.of(context);
+    setState(() => _error = null);
+    if (!_form.currentState!.validate()) return false;
+    if (_step == 1) {
+      if (_area == null || _date == null) {
+        setState(() => _error = _date == null ? t.pickDate : t.required);
+        return false;
+      }
+      final start = _at(_date!, _from);
+      if (!_at(_date!, _to).isAfter(start)) {
+        setState(() => _error = t.errEndBeforeStart);
+        return false;
+      }
+      if (!start.isAfter(DateTime.now())) {
+        setState(() => _error = t.errPastDate);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  void _next() {
+    if (!_stepOk()) return;
+    setState(() => _step++);
+  }
+
+  void _back() => setState(() {
+        _error = null;
+        _step--;
+      });
+
+  /// How the slot will look in the list, from what has been filled in.
+  Slot _preview() => Slot.fromMap({
+        'id': 'preview',
+        'host_name': '',
+        'kind': _kind.name,
+        'title': _title.text.trim(),
+        'description': _details.text.trim(),
+        'area': _area ?? '',
+        'starts_at': _at(_date ?? DateTime.now(), _from).toIso8601String(),
+        'ends_at': _at(_date ?? DateTime.now(), _to).toIso8601String(),
+        'capacity': _capacity,
+        'taken': 0,
+        'price_egp': int.tryParse(_price.text) ?? 0,
+        'negotiable': _negotiable,
+        'photo_paths': <String>[],
+      });
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
@@ -235,215 +291,314 @@ class _PostSlotScreenState extends State<PostSlotScreen> {
       SlotKind.rent => t.priceForSlot,
       SlotKind.cover => t.payForShift,
     };
+    final pickKind = !_editing && widget.template == null && widget.initialKind == null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_editing ? t.editSlot : widget.template != null ? t.postCopy : t.postTitle,
-            style: const TextStyle(fontWeight: FontWeight.w800)),
-      ),
-      body: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+    final basics = <Widget>[
+      if (pickKind) ...[
+        SectionTitle(t.whatPosting),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 0.95,
           children: [
-            if (_editing) ...[
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(12)),
-                child: Text(t.editRulesHint, style: const TextStyle(fontSize: 13.5, height: 1.45)),
-              ),
-              const SizedBox(height: 16),
-            ],
-            if (!_editing && widget.template == null) ...[
-              Text(t.postIntro, style: const TextStyle(fontSize: 15, color: AppColors.muted)),
-              const SizedBox(height: 20),
-              SectionTitle(t.whatPosting),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.8,
-                children: [
-                  for (final k in SlotKind.values) _KindOption(kind: k, selected: _kind == k, onTap: () => _setKind(k)),
-                ],
-              ),
-              const SizedBox(height: 22),
-            ] else ...[
-              Row(children: [
-                Icon(kindStyle(_kind).icon, color: kindStyle(_kind).ink),
-                const SizedBox(width: 8),
-                Text(kindName(t, _kind), style: TextStyle(fontWeight: FontWeight.w700, color: kindStyle(_kind).ink)),
-              ]),
-              const SizedBox(height: 16),
-            ],
-            TextFormField(
-              controller: _title,
-              maxLength: 120,
-              decoration: InputDecoration(labelText: t.title, hintText: t.titleHint),
-              validator: (v) => (v == null || v.trim().length < 3) ? t.errTitleShort : null,
-            ),
-            const SizedBox(height: 6),
-            TextFormField(
-              controller: _details,
-              maxLength: 2000,
-              minLines: 3,
-              maxLines: 6,
-              decoration: InputDecoration(labelText: t.description, hintText: t.descriptionHint, alignLabelWithHint: true),
-            ),
-            const SizedBox(height: 6),
-            SectionTitle(t.photos),
-            _PhotoGrid(
-              photos: _photos,
-              canAdd: _photos.length < _maxPhotos,
-              onAdd: _addPhoto,
-              onRemove: (i) => setState(() => _photos.removeAt(i)),
-            ),
-            const SizedBox(height: 18),
-            DropdownButtonFormField<String>(
-              initialValue: _area,
-              decoration: InputDecoration(labelText: t.area),
-              items: [for (final a in areaKeys) DropdownMenuItem(value: a, child: Text(areaName(context, a)))],
-              onChanged: (v) => setState(() => _area = v),
-              validator: (v) => v == null ? t.required : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _address,
-              maxLength: 300,
-              decoration: InputDecoration(labelText: t.address, helperText: t.addressHint),
-            ),
-            const SizedBox(height: 12),
-            SectionTitle(t.location),
-            Row(children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _pickLocation,
-                  icon: Icon(_location == null ? Icons.add_location_alt_outlined : Icons.check_circle, color: _location == null ? null : AppColors.nile),
-                  label: Text(_location == null ? t.setLocation : t.changeLocation),
-                ),
-              ),
-              if (_location != null) ...[
-                const SizedBox(width: 8),
-                IconButton(
-                  tooltip: t.removeLocation,
-                  onPressed: () => setState(() => _location = null),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ]),
-            const SizedBox(height: 16),
-            SectionTitle(t.date),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.calendar_today_outlined),
-              label: Text(_date == null ? t.pickDate : fullDate(context, _date!)),
-            ),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(child: _TimeButton(label: t.from, value: _from, onTap: () => _pickTime(true))),
-              const SizedBox(width: 10),
-              Expanded(child: _TimeButton(label: t.to, value: _to, onTap: () => _pickTime(false))),
-            ]),
-            const SizedBox(height: 20),
-            if (_kind == SlotKind.cover) ...[
-              SectionTitle(t.whoNeeded),
-              SegmentedButton<MemberRole>(
-                segments: [
-                  ButtonSegment(value: MemberRole.dentist, label: Text(roleShort(t, MemberRole.dentist))),
-                  ButtonSegment(value: MemberRole.assistant, label: Text(roleShort(t, MemberRole.assistant))),
-                ],
-                showSelectedIcon: false,
-                selected: {_needRole},
-                onSelectionChanged: (s) => setState(() => _needRole = s.first),
-              ),
-              const SizedBox(height: 20),
-            ] else ...[
-              SectionTitle(t.openTo),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final r in MemberRole.values)
-                  FilterChip(
-                    label: Text(rolePlural(t, r)),
-                    selected: _openTo.contains(r),
-                    onSelected: (on) => setState(() {
-                      if (on) {
-                        _openTo.add(r);
-                      } else if (_openTo.length > 1) {
-                        _openTo.remove(r);
-                      }
-                    }),
-                  ),
-              ]),
-              const SizedBox(height: 20),
-            ],
-            Row(children: [
-              Expanded(child: Text(capacityLabel, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-              IconButton.outlined(
-                tooltip: '−',
-                onPressed: _capacity > 1 ? () => setState(() => _capacity--) : null,
-                icon: const Icon(Icons.remove),
-              ),
-              SizedBox(
-                width: 44,
-                child: Text(money(context, _capacity),
-                    textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              ),
-              IconButton.outlined(
-                tooltip: '+',
-                onPressed: _capacity < 100 ? () => setState(() => _capacity++) : null,
-                icon: const Icon(Icons.add),
-              ),
-            ]),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _price,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
-              decoration: InputDecoration(
-                labelText: priceLabel,
-                helperText: _kind == SlotKind.cover || _feePercent == null
-                    ? null
-                    : _feePercent == 0
-                        ? t.hostFeeFree
-                        : t.hostFeeNote('$_feePercent'),
-                helperMaxLines: 2,
-              ),
-              validator: (v) => (v == null || v.isEmpty) ? t.required : null,
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _negotiable,
-              onChanged: (v) => setState(() => _negotiable = v),
-              title: Text(t.priceNegotiable, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(_kind == SlotKind.cover ? t.priceNegotiableCoverHint : t.priceNegotiableHint),
-            ),
-            if (_kind != SlotKind.cover) ...[
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _instapay,
-                textDirection: TextDirection.ltr,
-                maxLength: 60,
-                decoration: InputDecoration(labelText: t.instapayLabel, hintText: t.instapayHint, helperText: t.instapayHelp),
-                validator: (v) => (v == null || v.trim().isEmpty || RegExp(r'^[A-Za-z0-9@._+-]{3,60}$').hasMatch(v.trim()))
-                    ? null
-                    : t.instapayInvalid,
-              ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 14),
-              Text(_error!, style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
-            ],
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: _busy
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                  : Text(_editing ? t.saveChanges : t.postIt),
-            ),
+            for (final k in SlotKind.values) _KindOption(kind: k, selected: _kind == k, onTap: () => _setKind(k)),
           ],
         ),
+        const SizedBox(height: 22),
+      ] else ...[
+        _KindHeader(kind: _kind),
+        const SizedBox(height: 18),
+      ],
+      TextFormField(
+        controller: _title,
+        maxLength: 120,
+        decoration: InputDecoration(labelText: t.title, hintText: t.titleHint),
+        validator: (v) => (v == null || v.trim().length < 3) ? t.errTitleShort : null,
       ),
+      const SizedBox(height: 6),
+      TextFormField(
+        controller: _details,
+        maxLength: 2000,
+        minLines: 3,
+        maxLines: 6,
+        decoration: InputDecoration(labelText: t.description, hintText: t.descriptionHint, alignLabelWithHint: true),
+      ),
+      const SizedBox(height: 6),
+      SectionTitle(t.photos),
+      _PhotoGrid(
+        photos: _photos,
+        canAdd: _photos.length < _maxPhotos,
+        onAdd: _addPhoto,
+        onRemove: (i) => setState(() => _photos.removeAt(i)),
+      ),
+    ];
+
+    final place = <Widget>[
+      DropdownButtonFormField<String>(
+        initialValue: _area,
+        decoration: InputDecoration(labelText: t.area),
+        items: [for (final a in areaKeys) DropdownMenuItem(value: a, child: Text(areaName(context, a)))],
+        onChanged: (v) => setState(() => _area = v),
+        validator: (v) => v == null ? t.required : null,
+      ),
+      const SizedBox(height: 12),
+      TextFormField(
+        controller: _address,
+        maxLength: 300,
+        decoration: InputDecoration(labelText: t.address, helperText: t.addressHint),
+      ),
+      const SizedBox(height: 12),
+      SectionTitle(t.location),
+      Row(children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: _pickLocation,
+            icon: Icon(_location == null ? Icons.add_location_alt_outlined : Icons.check_circle,
+                color: _location == null ? null : AppColors.nile),
+            label: Text(_location == null ? t.setLocation : t.changeLocation),
+          ),
+        ),
+        if (_location != null) ...[
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: t.removeLocation,
+            onPressed: () => setState(() => _location = null),
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      ]),
+      const SizedBox(height: 16),
+      SectionTitle(t.date),
+      OutlinedButton.icon(
+        onPressed: _pickDate,
+        icon: const Icon(Icons.calendar_today_outlined),
+        label: Text(_date == null ? t.pickDate : fullDate(context, _date!)),
+      ),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(child: _TimeButton(label: t.from, value: _from, onTap: () => _pickTime(true))),
+        const SizedBox(width: 10),
+        Expanded(child: _TimeButton(label: t.to, value: _to, onTap: () => _pickTime(false))),
+      ]),
+    ];
+
+    final people = <Widget>[
+      if (_kind == SlotKind.cover) ...[
+        SectionTitle(t.whoNeeded),
+        SegmentedButton<MemberRole>(
+          segments: [
+            ButtonSegment(value: MemberRole.dentist, label: Text(roleShort(t, MemberRole.dentist))),
+            ButtonSegment(value: MemberRole.assistant, label: Text(roleShort(t, MemberRole.assistant))),
+          ],
+          showSelectedIcon: false,
+          selected: {_needRole},
+          onSelectionChanged: (s) => setState(() => _needRole = s.first),
+        ),
+        const SizedBox(height: 20),
+      ] else ...[
+        SectionTitle(t.openTo),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final r in MemberRole.values)
+            FilterChip(
+              label: Text(rolePlural(t, r)),
+              selected: _openTo.contains(r),
+              onSelected: (on) => setState(() {
+                if (on) {
+                  _openTo.add(r);
+                } else if (_openTo.length > 1) {
+                  _openTo.remove(r);
+                }
+              }),
+            ),
+        ]),
+        const SizedBox(height: 20),
+      ],
+      Row(children: [
+        Expanded(child: Text(capacityLabel, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+        IconButton.outlined(
+          tooltip: '−',
+          onPressed: _capacity > 1 ? () => setState(() => _capacity--) : null,
+          icon: const Icon(Icons.remove),
+        ),
+        SizedBox(
+          width: 44,
+          child: Text(money(context, _capacity),
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        ),
+        IconButton.outlined(
+          tooltip: '+',
+          onPressed: _capacity < 100 ? () => setState(() => _capacity++) : null,
+          icon: const Icon(Icons.add),
+        ),
+      ]),
+      const SizedBox(height: 20),
+      TextFormField(
+        controller: _price,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
+        decoration: InputDecoration(
+          labelText: priceLabel,
+          helperText: _kind == SlotKind.cover || _feePercent == null
+              ? null
+              : _feePercent == 0
+                  ? t.hostFeeFree
+                  : t.hostFeeNote('$_feePercent'),
+          helperMaxLines: 2,
+        ),
+        validator: (v) => (v == null || v.isEmpty) ? t.required : null,
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _negotiable,
+        onChanged: (v) => setState(() => _negotiable = v),
+        title: Text(t.priceNegotiable, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(_kind == SlotKind.cover ? t.priceNegotiableCoverHint : t.priceNegotiableHint),
+      ),
+      if (_kind != SlotKind.cover) ...[
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: _instapay,
+          textDirection: TextDirection.ltr,
+          maxLength: 60,
+          decoration: InputDecoration(labelText: t.instapayLabel, hintText: t.instapayHint, helperText: t.instapayHelp),
+          validator: (v) => (v == null || v.trim().isEmpty || RegExp(r'^[A-Za-z0-9@._+-]{3,60}$').hasMatch(v.trim()))
+              ? null
+              : t.instapayInvalid,
+        ),
+      ],
+    ];
+
+    final error = <Widget>[
+      if (_error != null) ...[
+        const SizedBox(height: 14),
+        Text(_error!, style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+      ],
+    ];
+    final submitLabel = _busy
+        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+        : Text(_editing ? t.saveChanges : t.postIt);
+
+    // Editing: everything on one page, the rules first
+    if (_editing) {
+      return Scaffold(
+        appBar: AppBar(title: Text(t.editSlot)),
+        body: Form(
+          key: _form,
+          child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 32), children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(12)),
+              child: Text(t.editRulesHint, style: const TextStyle(fontSize: 13.5, height: 1.45)),
+            ),
+            const SizedBox(height: 16),
+            ...basics,
+            const SizedBox(height: 18),
+            ...place,
+            const SizedBox(height: 20),
+            ...people,
+            ...error,
+            const SizedBox(height: 24),
+            FilledButton(onPressed: _busy ? null : _submit, child: submitLabel),
+          ]),
+        ),
+      );
+    }
+
+    // A new slot: four short steps, then publish
+    final names = [t.postStepBasics, t.postStepPlace, t.postStepPeople, t.postStepReview];
+    final review = <Widget>[
+      Text(t.postReviewLead, style: const TextStyle(color: AppColors.body, height: 1.5)),
+      const SizedBox(height: 14),
+      IgnorePointer(child: SlotCard(slot: _preview(), onTap: () {})),
+      const SizedBox(height: 12),
+      FactRow(label: t.when, value: _date == null ? '' : whenText(context, _at(_date!, _from), _at(_date!, _to))),
+      FactRow(label: t.where, value: [areaName(context, _area ?? ''), _address.text.trim()].where((x) => x.isNotEmpty).join('\n')),
+      FactRow(label: capacityLabel, value: money(context, _capacity)),
+      if (_photos.isNotEmpty) FactRow(label: t.photos, value: '${_photos.length}'),
+    ];
+    final current = switch (_step) { 0 => basics, 1 => place, 2 => people, _ => review };
+    final last = _step == names.length - 1;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.template != null ? t.postCopy : t.postTitle)),
+      body: Form(
+        key: _form,
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 32), children: [
+          // Where you are in the four steps
+          Row(children: [
+            for (var i = 0; i < names.length; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: i <= _step ? AppColors.glove : AppColors.track,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+            ],
+          ]),
+          const SizedBox(height: 10),
+          Text(t.postStepOf(_step + 1, names.length), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+          const SizedBox(height: 2),
+          Text(names[_step], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 18),
+          ...current,
+          ...error,
+        ]),
+      ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.line))),
+        child: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Row(children: [
+            if (_step > 0) ...[
+              Expanded(child: OutlinedButton(onPressed: _busy ? null : _back, child: Text(t.back))),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              flex: 2,
+              child: FilledButton(
+                onPressed: _busy ? null : (last ? _submit : _next),
+                child: last ? submitLabel : Text(t.next),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The chosen kind at the top of a new post: its photo, name and what it is.
+class _KindHeader extends StatelessWidget {
+  const _KindHeader({required this.kind});
+  final SlotKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final ks = kindStyle(kind);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.line)),
+      child: Row(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.asset(ks.photo, width: 56, height: 56, fit: BoxFit.cover, excludeFromSemantics: true),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(kindName(t, kind), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            Text(kindLine(t, kind), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+          ]),
+        ),
+      ]),
     );
   }
 }
@@ -528,32 +683,33 @@ class _KindOption extends StatelessWidget {
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOut,
         decoration: BoxDecoration(
-          color: selected ? AppColors.glove : Colors.white,
-          borderRadius: BorderRadius.circular(26),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: selected ? AppColors.glove : AppColors.line, width: selected ? 2.4 : 1),
+          boxShadow: selected ? lightShadow : null,
         ),
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(22),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Expanded(
-                  child: Stack(children: [
-                    Positioned.fill(
+                  child: Stack(fit: StackFit.expand, children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.asset(ks.photo, fit: BoxFit.cover, excludeFromSemantics: true),
+                    ),
+                    PositionedDirectional(
+                      top: 8,
+                      start: 8,
                       child: Container(
-                        decoration: BoxDecoration(
-                          color: selected ? Colors.white : ks.tint,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        padding: const EdgeInsets.all(10),
-                        child: AnimatedScale(
-                          scale: selected ? 1.06 : 1,
-                          duration: const Duration(milliseconds: 260),
-                          curve: Curves.easeOutBack,
-                          child: Image.asset(ks.art, fit: BoxFit.contain, excludeFromSemantics: true),
-                        ),
+                        width: 32,
+                        height: 32,
+                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        child: Icon(ks.icon, size: 18, color: ks.ink),
                       ),
                     ),
                     if (selected)
@@ -561,27 +717,26 @@ class _KindOption extends StatelessWidget {
                         top: 8,
                         end: 8,
                         child: Container(
-                          width: 26,
-                          height: 26,
-                          decoration: const BoxDecoration(color: AppColors.lamp, shape: BoxShape.circle),
-                          child: const Icon(Icons.check_rounded, size: 17, color: AppColors.ink),
+                          width: 28,
+                          height: 28,
+                          decoration: const BoxDecoration(color: AppColors.glove, shape: BoxShape.circle),
+                          child: const Icon(Icons.check_rounded, size: 18, color: Colors.white),
                         ),
                       ),
                   ]),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 10, 6, 4),
+                  padding: const EdgeInsets.fromLTRB(4, 10, 4, 2),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(kindName(t, kind),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: selected ? Colors.white : AppColors.ink)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(kindLine(t, kind),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 12, height: 1.4, color: selected ? const Color(0xFFDCDAFB) : AppColors.muted)),
+                        style: const TextStyle(fontSize: 12, height: 1.4, color: AppColors.muted)),
                   ]),
                 ),
               ]),
@@ -591,6 +746,38 @@ class _KindOption extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "What would you like to post?": the four kinds as photo tiles. Returns the one tapped.
+Future<SlotKind?> pickPostKind(BuildContext context) {
+  final t = AppLocalizations.of(context);
+  return showModalBottomSheet<SlotKind>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t.whatPosting, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(t.postIntro, style: const TextStyle(color: AppColors.muted, height: 1.45)),
+          const SizedBox(height: 16),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.95,
+            children: [
+              for (final k in SlotKind.values) _KindOption(kind: k, selected: false, onTap: () => Navigator.pop(ctx, k)),
+            ],
+          ),
+        ]),
+      ),
+    ),
+  );
 }
 
 class _TimeButton extends StatelessWidget {

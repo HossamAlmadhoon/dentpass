@@ -47,3 +47,5 @@ flutter:
     # Illustrations: the clinic that builds itself on the welcome screen, and the art for each kind
     # of slot (source SVGs in design/art)
     - assets/art/
+    # Photos for each kind of slot (generated; no real people), shown when a slot has none of its own
+    - assets/photos/
