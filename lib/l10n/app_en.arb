@@ -1520,5 +1520,32 @@
         "type": "int"
       }
     }
+  },
+  "browseWithoutAccount": "Look around without an account",
+  "papersChecked": "Papers checked by DentPass",
+  "howBookingTitle": "How booking works",
+  "howStepRequest": "Send a request; the host accepts or declines in the app",
+  "howStepPay": "Once accepted, pay as shown on your booking",
+  "howStepCode": "On the day, show your check-in code to the host",
+  "howStepCover": "Once accepted, you get the address and the host's number",
+  "whatHappensNext": "What happens next",
+  "nextHostReplies": "The host answers; we'll send you a notification",
+  "nextPayShown": "If accepted, pay as shown on your booking",
+  "nextShowCode": "On the day, show your check-in code",
+  "nextCoverDay": "On the day, arrive on time at the address shown",
+  "waitingForHost": "Waiting for the host to answer",
+  "waitlistJoin": "Join the waitlist",
+  "waitlistLeave": "Leave the waitlist",
+  "waitlistExplain": "It's full. Join the waitlist and we'll tell you the moment a place opens.",
+  "waitlistYoureIn": "You're on the waitlist. We'll tell you the moment a place opens.",
+  "waitlistJoined": "You're on the waitlist",
+  "waitlistLeft": "You left the waitlist",
+  "nWaitlistSpot": "A place opened in \"{title}\". Request it before someone else does",
+  "@nWaitlistSpot": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }

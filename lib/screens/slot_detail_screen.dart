@@ -21,11 +21,14 @@ import 'package:dentpass/ui/maps.dart';
 import 'package:dentpass/ui/widgets.dart';
 
 class _Data {
-  _Data(this.slot, this.booking, this.feePercent, this.rated);
+  _Data(this.slot, this.booking, this.feePercent, this.rated, this.waiting);
   final Slot? slot;
   final Booking? booking;
   final int feePercent;
   final bool rated;
+
+  /// On the waitlist for this (full) slot.
+  final bool waiting;
 }
 
 class SlotDetailScreen extends StatefulWidget {
@@ -53,10 +56,11 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
       repo.myBookingFor(widget.slotId),
       repo.feePercent(),
       repo.myRatedBookingIds(),
+      repo.onWaitlist(widget.slotId).catchError((_) => false),
     ]);
     final booking = results[1] as Booking?;
     final rated = results[3] as Set<String>;
-    return _Data(results[0] as Slot?, booking, results[2] as int, booking != null && rated.contains(booking.id));
+    return _Data(results[0] as Slot?, booking, results[2] as int, booking != null && rated.contains(booking.id), results[4] as bool);
   }
 
   void _reload() => setState(() => _data = _fetch());
@@ -77,6 +81,11 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
           builder: (ctx) => DoneScreen(
             title: slot.kind == SlotKind.cover ? t.statusPending : t.requestSentTitle,
             body: t.requestSentBody(slot.hostName),
+            nextSteps: [
+              t.nextHostReplies,
+              if (slot.kind != SlotKind.cover && slot.priceEgp > 0) t.nextPayShown,
+              if (slot.kind != SlotKind.cover) t.nextShowCode else t.nextCoverDay,
+            ],
             primaryLabel: t.backToExplore,
             onPrimary: () => Navigator.of(ctx)..pop()..pop(),
             secondaryLabel: t.viewSlot,
@@ -84,6 +93,20 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
           ),
         ),
       );
+    }
+  }
+
+  Future<void> _waitlist(Slot slot, bool join) async {
+    final t = AppLocalizations.of(context);
+    setState(() => _busy = true);
+    try {
+      join ? await repo.joinWaitlist(slot.id) : await repo.leaveWaitlist(slot.id);
+      if (mounted) showMessage(context, join ? t.waitlistJoined : t.waitlistLeft);
+      _reload();
+    } catch (e) {
+      if (mounted) showMessage(context, errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -331,6 +354,18 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                                   ])
                                 else
                                   Text(t.noRatingsYet, style: const TextStyle(fontSize: 13, color: AppColors.body)),
+                                // Trust where people decide: every host's papers were checked before posting
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 3),
+                                  child: Row(children: [
+                                    const Icon(Icons.verified_outlined, size: 14, color: AppColors.nile),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(t.papersChecked,
+                                          style: const TextStyle(fontSize: 12.5, color: AppColors.nile, fontWeight: FontWeight.w600)),
+                                    ),
+                                  ]),
+                                ),
                                 if (slot.hostLateCancels > 0)
                                   Text(t.hostLateCancelsLine(slot.hostLateCancels),
                                       style: const TextStyle(fontSize: 12.5, color: AppColors.amber, fontWeight: FontWeight.w600)),
@@ -392,6 +427,11 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                       const SizedBox(height: 14),
                       ClipRRect(borderRadius: BorderRadius.circular(24), child: SlotMiniMap(slot: slot)),
                     ],
+                    // Before the first request: how it goes, and what protects you
+                    if (!isHost && booking == null && slot.isOpen && !slot.hasEnded) ...[
+                      const SizedBox(height: 14),
+                      _HowItGoes(slot: slot),
+                    ],
                     if (going && !slot.hasEnded) ...[
                       const SizedBox(height: 14),
                       OutlinedButton.icon(
@@ -414,7 +454,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
             ),
             child: SafeArea(
               minimum: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-              child: _actions(context, slot, booking, isHost, snap.data!.feePercent, snap.data!.rated),
+              child: _actions(context, slot, booking, isHost, snap.data!.feePercent, snap.data!.rated, snap.data!.waiting),
             ),
           ),
         );
@@ -492,7 +532,7 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
     return slot.negotiable ? t.negotiableHint : null;
   }
 
-  Widget _actions(BuildContext context, Slot slot, Booking? booking, bool isHost, int feePercent, bool rated) {
+  Widget _actions(BuildContext context, Slot slot, Booking? booking, bool isHost, int feePercent, bool rated, bool waiting) {
     final t = AppLocalizations.of(context);
     if (isHost) {
       return FilledButton(
@@ -546,6 +586,23 @@ class _SlotDetailScreenState extends State<SlotDetailScreen> {
                     ? rolePlural(t, slot.needRole ?? MemberRole.dentist)
                     : openToText(t, slot.openTo))
                 : null;
+    // Full, but a place may open: wait in line instead of a dead end
+    if (slot.isOpen && !slot.hasEnded && slot.isFull && slot.kind != SlotKind.cover && !roleMismatch) {
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(waiting ? t.waitlistYoureIn : t.waitlistExplain,
+              textAlign: TextAlign.center, style: const TextStyle(color: AppColors.body, height: 1.45)),
+        ),
+        waiting
+            ? OutlinedButton(onPressed: _busy ? null : () => _waitlist(slot, false), child: Text(t.waitlistLeave))
+            : FilledButton.icon(
+                onPressed: _busy ? null : () => _waitlist(slot, true),
+                icon: const Icon(Icons.notifications_active_outlined),
+                label: Text(t.waitlistJoin),
+              ),
+      ]);
+    }
     return Column(mainAxisSize: MainAxisSize.min, children: [
       if (blockedReason != null)
         Padding(
@@ -1046,4 +1103,55 @@ class _FactTile extends StatelessWidget {
           ),
         ]),
       );
+}
+
+/// Three short steps from request to the day, and the promise that matters most when booking.
+class _HowItGoes extends StatelessWidget {
+  const _HowItGoes({required this.slot});
+  final Slot slot;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final steps = [
+      t.howStepRequest,
+      if (slot.kind != SlotKind.cover && slot.priceEgp > 0) t.howStepPay,
+      if (slot.kind != SlotKind.cover) t.howStepCode else t.howStepCover,
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(t.howBookingTitle, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        for (final (i, step) in steps.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              Container(
+                width: 24,
+                height: 24,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(color: AppColors.gloveTint, shape: BoxShape.circle),
+                child: Text('${i + 1}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.glove)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(step, style: const TextStyle(fontSize: 14, height: 1.45, color: AppColors.body))),
+            ]),
+          ),
+        const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: AppColors.nileTint, borderRadius: BorderRadius.circular(14)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.shield_outlined, size: 18, color: AppColors.nile),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(t.promiseRefund, style: const TextStyle(fontSize: 13.5, height: 1.45, color: AppColors.ink)),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
 }

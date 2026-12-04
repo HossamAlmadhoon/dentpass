@@ -75,9 +75,43 @@ class _MyBookingsState extends State<_MyBookings> {
     if (b.status == BookingStatus.accepted && ended) {
       return Text(t.rated, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.nile));
     }
-    if (b.status == BookingStatus.accepted && b.paidAt == null && b.slot!.kind != SlotKind.cover && b.totalEgp > 0) {
-      return Text(t.paymentDue(priceText(context, b.totalEgp)),
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.amber));
+    // Waiting or coming up: where it stands, and the one thing to do next
+    if (b.isActive && !ended) {
+      final slot = b.slot!;
+      final needsPay = slot.kind != SlotKind.cover && b.totalEgp > 0;
+      final paid = b.isHeld ? (b.money == 'held' || b.money == 'released') : b.paidAt != null;
+      final total = needsPay ? 5 : 4;
+      final current = b.status == BookingStatus.pending ? 1 : (needsPay && !paid ? 2 : total - 2);
+      final next = b.status == BookingStatus.pending
+          ? t.waitingForHost
+          : needsPay && !paid
+              ? t.paymentDue(priceText(context, b.totalEgp))
+              : slot.kind == SlotKind.cover
+                  ? t.nextCoverDay
+                  : t.nextShowCode;
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          for (var i = 0; i < total; i++) ...[
+            if (i > 0) const SizedBox(width: 4),
+            Expanded(
+              child: Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  color: i < current ? AppColors.glove : (i == current ? AppColors.lamp : AppColors.track),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ],
+        ]),
+        const SizedBox(height: 6),
+        Text(next,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: b.status == BookingStatus.pending ? AppColors.body : AppColors.glove,
+            )),
+      ]);
     }
     return Align(alignment: AlignmentDirectional.centerStart, child: StatusChip(status: b.status, cancelledBy: b.cancelledBy));
   }

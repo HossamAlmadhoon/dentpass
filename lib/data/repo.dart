@@ -384,6 +384,20 @@ class Repo {
     await db.rpc('mark_paid', params: {'p_booking': bookingId});
   }
 
+  /// Whether I am waiting for a place on this full slot.
+  Future<bool> onWaitlist(String slotId) async {
+    final rows = await db.from('waitlist').select('slot_id').eq('slot_id', slotId).eq('user_id', uid);
+    return (rows as List).isNotEmpty;
+  }
+
+  Future<void> joinWaitlist(String slotId) async {
+    await db.rpc('join_waitlist', params: {'p_slot': slotId});
+  }
+
+  Future<void> leaveWaitlist(String slotId) async {
+    await db.rpc('leave_waitlist', params: {'p_slot': slotId});
+  }
+
   Future<void> cancelBooking(String bookingId) async {
     await db.rpc('cancel_booking', params: {'p_booking': bookingId});
   }

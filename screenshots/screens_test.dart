@@ -20,6 +20,7 @@ import 'package:dentpass/screens/notifications_screen.dart';
 import 'package:dentpass/screens/sign_in_screen.dart';
 import 'package:dentpass/screens/slot_detail_screen.dart';
 import 'package:dentpass/theme.dart';
+import 'package:dentpass/ui/feedback.dart';
 
 final _now = DateTime.now();
 String _at(int days, int hour) =>
@@ -65,6 +66,9 @@ final _slots = [
   _slotMap('s4', 'course', 'كورس الحشو التجميلي الخلفي - يومين عملي',
       host: 'د. هالة رضا', hostId: 'h4', area: 'dokki', day: 6, hour: 10, len: 6, capacity: 12, taken: 9, price: 4500,
       rating: 4.9, reviews: 31),
+  _slotMap('s5', 'course', 'ماستر كلاس فينير الكومبوزيت',
+      host: 'د. هالة رضا', hostId: 'h4', area: 'zamalek', day: 4, hour: 10, len: 6, capacity: 8, taken: 8, price: 2500,
+      rating: 4.9, reviews: 31),
 ];
 
 Profile _me({String status = 'approved'}) => Profile.fromMap({
@@ -95,6 +99,9 @@ class FakeRepo extends Repo {
 
   @override
   Future<bool> googleEnabled() async => true;
+
+  @override
+  Future<bool> onWaitlist(String slotId) async => false;
 
   @override
   Future<List<Slot>> publicSlots() async => [for (final s in _slots) Slot.fromMap(s)];
@@ -387,11 +394,8 @@ void main() {
     tolerant();
     await _show(t, '00_welcome_ar', const SignInScreen());
     await _show(t, '00_welcome_en', const SignInScreen(), lang: 'en');
-    await _show(t, '00_door_list_ar', const SignInScreen(),
-        then: () => t.drag(find.byType(CustomScrollView).first, const Offset(0, -620)));
-    await _show(t, '00_door_trust_ar', const SignInScreen(),
-        then: () => t.scrollUntilVisible(find.text(lookupAppLocalizations(const Locale('ar')).promiseCode), 300,
-            scrollable: find.byType(Scrollable).first));
+    await _show(t, '00_browse_ar', const SignInScreen(),
+        then: () => t.tap(find.text(lookupAppLocalizations(const Locale('ar')).browseWithoutAccount)));
     await _show(t, '01_sign_in_ar', const SignInScreen(showWelcome: false));
     await _show(t, '01_sign_in_en', const SignInScreen(showWelcome: false), lang: 'en');
   });
@@ -438,6 +442,17 @@ void main() {
   testWidgets('04 slot', (t) async {
     tolerant();
     await _show(t, '04_slot', SlotDetailScreen(slotId: 's1', profile: _me()), height: 1100);
+    await _show(t, '04_slot_full', SlotDetailScreen(slotId: 's5', profile: _me()));
+    final ar = lookupAppLocalizations(const Locale('ar'));
+    await _show(t, '04_request_sent', DoneScreen(
+      title: ar.requestSentTitle,
+      body: ar.requestSentBody('د. أحمد منصور'),
+      nextSteps: [ar.nextHostReplies, ar.nextPayShown, ar.nextShowCode],
+      primaryLabel: ar.backToExplore,
+      onPrimary: () {},
+      secondaryLabel: ar.viewSlot,
+      onSecondary: () {},
+    ));
     await _show(t, '04_slot_book_sheet', SlotDetailScreen(slotId: 's1', profile: _me()),
         then: () => t.tap(find.byType(FilledButton).last));
     repo = FakeRepo(booking: {'id': 'b2', 'slot_id': 's1', 'status': 'pending', 'price_egp': 1500, 'fee_egp': 150});

@@ -57,6 +57,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
   _When _when = _When.any;
   DateTime? _day;
   String? _area;
+
+  /// Quick area pick from the chips over the list (on top of the filters sheet's area).
+  String? _areaChip;
   bool _showMap = false;
 
   /// Showing hosts instead of slots.
@@ -428,7 +431,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
       body: FutureBuilder<List<Slot>>(
         future: _slots,
         builder: (context, snap) {
-          final slots = snap.hasData ? _sorted(snap.data!) : const <Slot>[];
+          final all = snap.hasData ? _sorted(snap.data!) : const <Slot>[];
+          // Area chips with counts, busiest first
+          final areaCounts = <String, int>{};
+          for (final x in all) {
+            areaCounts[x.area] = (areaCounts[x.area] ?? 0) + 1;
+          }
+          final areaKeys = areaCounts.keys.toList()..sort((a, b) => areaCounts[b]!.compareTo(areaCounts[a]!));
+          final chip = areaCounts.containsKey(_areaChip) ? _areaChip : null;
+          final slots = chip == null ? all : all.where((x) => x.area == chip).toList();
 
           if (_showMap) {
             return SafeArea(child: Column(children: [
@@ -517,6 +528,26 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     onAction: widget.onPostSlot,
                   )
                 else ...[
+                  if (_area == null && areaKeys.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: SizedBox(
+                        height: 40,
+                        child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
+                          for (final a in [null, ...areaKeys])
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 8),
+                              child: ChoiceChip(
+                                visualDensity: VisualDensity.compact,
+                                label: Text(a == null ? '${t.allAreas}  ${all.length}' : '${areaName(context, a)}  ${areaCounts[a]}'),
+                                selected: chip == a,
+                                showCheckmark: false,
+                                onSelected: (_) => setState(() => _areaChip = a),
+                              ),
+                            ),
+                        ]),
+                      ),
+                    ),
                   // Searching a name: matching hosts first
                   if (_search.text.trim().isNotEmpty)
                     _HostResults(future: _hosts, viewer: widget.profile, limit: 3, heading: t.hostsTitle, quietWhenEmpty: true),

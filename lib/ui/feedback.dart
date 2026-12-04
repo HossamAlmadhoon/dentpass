@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:dentpass/l10n/app_localizations.dart';
 import 'package:dentpass/theme.dart';
 
 /// Grey outlines of tickets while the real ones load, gently pulsing.
@@ -77,6 +78,7 @@ class DoneScreen extends StatelessWidget {
     this.secondaryLabel,
     this.onSecondary,
     this.color = AppColors.nile,
+    this.nextSteps = const [],
   });
 
   final String title;
@@ -87,8 +89,12 @@ class DoneScreen extends StatelessWidget {
   final VoidCallback? onSecondary;
   final Color color;
 
+  /// "What happens next", one line each, numbered.
+  final List<String> nextSteps;
+
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -113,6 +119,26 @@ class DoneScreen extends StatelessWidget {
               Text(title, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.15)),
               const SizedBox(height: 10),
               Text(body, style: const TextStyle(fontSize: 16, height: 1.5, color: AppColors.body)),
+              if (nextSteps.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Text(t.whatHappensNext, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                for (final (i, step) in nextSteps.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(children: [
+                      Container(
+                        width: 26,
+                        height: 26,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+                        child: Text('${i + 1}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(step, style: const TextStyle(fontSize: 15, height: 1.45))),
+                    ]),
+                  ),
+              ],
               const Spacer(flex: 2),
               FilledButton(onPressed: onPrimary, child: Text(primaryLabel)),
               if (secondaryLabel != null) ...[
