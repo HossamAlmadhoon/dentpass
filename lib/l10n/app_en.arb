@@ -1512,5 +1512,13 @@
   "promiseRefund": "If a host changes the time or details, you can cancel for a full refund.",
   "promiseLate": "Late cancellations are shown on every host's profile.",
   "promiseCode": "Attendance is confirmed with a personal code.",
-  "doorSignUpToRequest": "Create an account to request a place"
+  "doorSignUpToRequest": "Create an account to request a place",
+  "doorShowAll": "Show all {count}",
+  "@doorShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

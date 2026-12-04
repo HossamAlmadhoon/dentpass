@@ -366,6 +366,7 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
   final _listKey = GlobalKey();
   _Need? _need;
   String? _area;
+  bool _showAll = false;
 
   void _choose(_Need need) {
     if (need == _Need.host) {
@@ -467,7 +468,7 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                     physics: const NeverScrollableScrollPhysics(),
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 10,
-                    childAspectRatio: 1.25,
+                    childAspectRatio: 1.02,
                     children: [
                       for (final n in _Need.values)
                         _NeedTile(need: n, selected: _need == n, onTap: () => _choose(n)),
@@ -509,12 +510,21 @@ class _WelcomeState extends State<_Welcome> with TickerProviderStateMixin {
                     const SizedBox(height: 8),
                     if (shown.isEmpty)
                       EmptyView(text: t.doorEmpty)
-                    else
-                      for (final s in shown.take(12))
+                    else ...[
+                      for (final s in shown.take(_showAll ? 60 : 4))
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                           child: SlotCard(slot: s, onTap: () => _preview(s)),
                         ),
+                      if (!_showAll && shown.length > 4)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: OutlinedButton(
+                            onPressed: () => setState(() => _showAll = true),
+                            child: Text(t.doorShowAll(shown.length)),
+                          ),
+                        ),
+                    ],
                   ]);
                 },
               ),
@@ -619,14 +629,14 @@ class _NeedTile extends StatelessWidget {
           onTap: onTap,
           child: Stack(children: [
             PositionedDirectional(
-              end: -6,
-              bottom: -4,
+              end: 10,
+              bottom: 10,
               child: Opacity(
-                opacity: selected ? 0.35 : 1,
+                opacity: selected ? 0.4 : 1,
                 child: Container(
-                  width: 74,
-                  height: 74,
-                  padding: const EdgeInsets.all(8),
+                  width: 60,
+                  height: 60,
+                  padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(color: ks.tint, shape: BoxShape.circle),
                   child: Image.asset(ks.art, fit: BoxFit.contain, excludeFromSemantics: true),
                 ),
@@ -638,14 +648,10 @@ class _NeedTile extends StatelessWidget {
                 Text(title,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: selected ? Colors.white : AppColors.ink)),
                 const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 54),
-                  child: Text(line,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 12.5, height: 1.4, color: selected ? const Color(0xFFDCDAFB) : AppColors.body)),
-                ),
+                Text(line,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, height: 1.45, color: selected ? const Color(0xFFDCDAFB) : AppColors.body)),
               ]),
             ),
           ]),
